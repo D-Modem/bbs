@@ -77,7 +77,7 @@ var helpOfItem = map[string]string{
 	"All listeners": "Every listener ([listen NAME]): the ports and sockets callers come in by, of every type.",
 	// Internet services
 	"Telnet":                        "Telnet listeners: terminals (SyncTERM, NetRunner, telnet), and 3270s where TN3270 is on.",
-	"TN3270":                        "3270 terminals: which telnet listeners take them, and the pictures and logo they get.",
+	"TN3270 and TN5250":             "3270 and 5250 terminals: which telnet listeners take them, and the 3270 pictures and logo.",
 	"SSH":                           "SSH listeners: terminals by SSH, logged in by their BBS name and password.",
 	"RLogin":                        "RLogin listeners: for front ends that log callers in themselves (dmodem-login, a BBS's door server).",
 	"News (NNTP)":                   "The NNTP server for newsreaders, this site's name in the news, and the peer news servers.",
@@ -364,7 +364,7 @@ func (e *Editor) servicesMenu() page {
 		return []item{
 			heading("Callers' terminals"),
 			listeners("Telnet", "telnet", ":23"),
-			menu("TN3270", "", func() error { return e.show(e.tn3270Page()) }),
+			menu("TN3270 and TN5250", "", func() error { return e.show(e.tn3270Page()) }),
 			listeners("SSH", "ssh", ":22"),
 			listeners("RLogin", "rlogin", "127.0.0.1:513"),
 			heading("Servers"),
@@ -559,16 +559,17 @@ func (e *Editor) recordWords(s confedit.Section) string {
 	return name + " " + strings.ToUpper(t) + " " + v
 }
 
-// tn3270Page is TN3270: the 3270 pictures and logo, and the tn3270 key of
-// each telnet listener.
+// tn3270Page is TN3270 and TN5250: the 3270 pictures and logo, and the
+// tn3270 and tn5250 keys of each telnet listener.
 func (e *Editor) tn3270Page() page {
 	g := sec("general")
-	return page{title: "TN3270", note: []view.Line{view.T(view.Dim, "3270s come in by telnet listeners with TN3270 on.")},
+	return page{title: "TN3270 and TN5250", note: []view.Line{view.T(view.Dim, "3270s and 5250s come in by telnet listeners with TN3270 or TN5250 on.")},
 		items: func() []item {
 			out := e.fields(g, "tn3270_symbols", "tn3270_vector", "tn3270_logo")
 			out = append(out, heading("Telnet listeners"))
 			for _, s := range e.instances("listen", func(s confedit.Section) bool { return listenType(e, s) == "telnet" }) {
 				out = append(out, e.field(s, "tn3270", s.String()+" takes 3270s"))
+				out = append(out, e.field(s, "tn5250", s.String()+" takes 5250s"))
 			}
 			return out
 		}}

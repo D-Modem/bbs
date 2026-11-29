@@ -45,7 +45,7 @@ import (
 	"github.com/D-Modem/bbs/internal/screens"
 	"github.com/D-Modem/bbs/internal/sockets"
 	"github.com/D-Modem/bbs/internal/store"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 	"github.com/D-Modem/bbs/internal/weather"
 	"github.com/D-Modem/bbs/internal/ymsg"
 )
@@ -53,7 +53,7 @@ import (
 // Config is the whole configuration.
 type Config struct {
 	Settings bbs.Settings
-	Graphics ui3270.Graphics
+	Graphics uiblock.Graphics
 	LogoFile string // [general] logo: a PNG, for sixel terminals and 3270s
 
 	FilesDir     string // file areas' files
@@ -112,11 +112,11 @@ type Config struct {
 }
 
 // DefaultListeners are used when the file has no [listen] section: telnet
-// (and TN3270) for everyone, and app_dmodem's [bbs] default, a raw port on
+// (and TN3270 and TN5250) for everyone, and app_dmodem's [bbs] default, a raw port on
 // 127.0.0.1:2323, for modem callers.
 func DefaultListeners() []*Listener {
 	return []*Listener{
-		{Name: "telnet", Kind: "telnet", Address: ":2300", Via: "telnet", TN3270: true,
+		{Name: "telnet", Kind: "telnet", Address: ":2300", Via: "telnet", TN3270: true, TN5250: true,
 			ANSI: "auto", UTF8: "auto", Sixel: "auto", RIP: "auto", PETSCII: "no", VT: "auto", MaxPerIP: 4},
 		{Name: "modem", Kind: "raw", Address: "127.0.0.1:2323", Via: "modem",
 			ANSI: "auto", UTF8: "no", Sixel: "no", RIP: "auto", PETSCII: "no", VT: "auto", HeaderTimeout: 10 * time.Second},
@@ -568,6 +568,12 @@ func listener(sec *config.Section, acmeNames []string) (*Listener, error) {
 	if sec.Has("tn3270") && l.Kind != "telnet" {
 		return nil, errors.New("tn3270: only for type = telnet")
 	}
+	if l.TN5250, err = sec.Bool("tn5250", l.Kind == "telnet"); err != nil {
+		return nil, err
+	}
+	if sec.Has("tn5250") && l.Kind != "telnet" {
+		return nil, errors.New("tn5250: only for type = telnet")
+	}
 	for _, o := range []struct {
 		key string
 		p   *string
@@ -643,7 +649,10 @@ func listener(sec *config.Section, acmeNames []string) (*Listener, error) {
 		if sec.Has("tn3270") && l.TN3270 {
 			return nil, errors.New("tn3270: not with frontend = compuserve")
 		}
-		l.TN3270 = false
+		if sec.Has("tn5250") && l.TN5250 {
+			return nil, errors.New("tn5250: not with frontend = compuserve")
+		}
+		l.TN3270, l.TN5250 = false, false
 	case "marvel":
 		if l.Kind != "telnet" && l.Kind != "raw" {
 			return nil, errors.New("frontend: marvel is for telnet and raw listeners")
@@ -651,7 +660,10 @@ func listener(sec *config.Section, acmeNames []string) (*Listener, error) {
 		if sec.Has("tn3270") && l.TN3270 {
 			return nil, errors.New("tn3270: not with frontend = marvel")
 		}
-		l.TN3270 = false
+		if sec.Has("tn5250") && l.TN5250 {
+			return nil, errors.New("tn5250: not with frontend = marvel")
+		}
+		l.TN3270, l.TN5250 = false, false
 	default:
 		return nil, fmt.Errorf("frontend: %q is not bbs, compuserve or marvel", l.Frontend)
 	}

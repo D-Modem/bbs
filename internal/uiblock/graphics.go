@@ -1,4 +1,4 @@
-package ui3270
+package uiblock
 
 // 3270 graphics, as far as the terminal has them:
 //
@@ -12,12 +12,15 @@ package ui3270
 import (
 	"errors"
 	"fmt"
+	"github.com/D-Modem/go-ibmterm/tn5250"
 	"image"
 	"image/color"
 	"image/draw"
+	"sort"
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 
 	logopkg "github.com/D-Modem/bbs/internal/logo"
 )
@@ -79,10 +82,10 @@ func (u *ui) bar(v, most, width int) string {
 }
 
 // boxed draws a box around rows top to bottom, columns left to right.
-func (u *ui) boxed(top, left, bottom, right int, color go3270.Color) go3270.Screen {
+func (u *ui) boxed(top, left, bottom, right int, color ibmterm.Color) ibmterm.Screen {
 	b := u.box()
 	w := right - left - 1
-	scr := go3270.Screen{
+	scr := ibmterm.Screen{
 		u.text(top, left, b.tl+strings.Repeat(b.h, w)+b.tr, color, false),
 		u.text(bottom, left, b.bl+strings.Repeat(b.h, w)+b.br, color, false),
 	}
@@ -95,7 +98,7 @@ func (u *ui) boxed(top, left, bottom, right int, color go3270.Color) go3270.Scre
 // symbolCell is the cell the logo's symbols are drawn for, and the Load PS
 // format to load them in; ok false if the terminal cannot take them.
 func symbolCell(dev interface {
-	SymbolSets() *go3270.SymbolSets
+	SymbolSets() *tn3270.SymbolSets
 	CellSize() (int, int)
 }) (w, h, format int, extended, ok bool) {
 	s := dev.SymbolSets()
@@ -143,16 +146,16 @@ func logoImage(g Graphics, name string, rows, cellH int) (*image.Gray, error) {
 
 // cut cuts img into cells: the distinct cells' symbols (an empty cell is the
 // blank, code point 0x40) and the code points of each row of cells.
-func cut(img *image.Gray, cellW, cellH int) ([]go3270.Symbol, [][]byte, error) {
+func cut(img *image.Gray, cellW, cellH int) ([]tn3270.Symbol, [][]byte, error) {
 	cols := (img.Bounds().Dx() + cellW - 1) / cellW
 	rows := (img.Bounds().Dy() + cellH - 1) / cellH
 	seen := map[string]byte{}
-	var symbols []go3270.Symbol
+	var symbols []tn3270.Symbol
 	grid := make([][]byte, rows)
 	for r := 0; r < rows; r++ {
 		grid[r] = make([]byte, cols)
 		for c := 0; c < cols; c++ {
-			sym := make(go3270.Symbol, cellH)
+			sym := make(tn3270.Symbol, cellH)
 			blank := true
 			for y := 0; y < cellH; y++ {
 				var row strings.Builder
@@ -246,7 +249,7 @@ func (u *ui) setupGraphics() {
 	if err == nil {
 		img = fitLogo(img, (u.cols-4)*cw, maxLogoRows*ch)
 	}
-	var symbols []go3270.Symbol
+	var symbols []tn3270.Symbol
 	var grid [][]byte
 	if err == nil {
 		symbols, grid, err = cut(img, cw, ch)
@@ -254,11 +257,11 @@ func (u *ui) setupGraphics() {
 	var sf []byte
 	if err == nil {
 		set := u.dev.SymbolSets().LoadableSets()[0]
-		sf, err = go3270.LoadPS{RWS: set.RWS, LCID: logoLCID, First: 0x41, Clear: true,
+		sf, err = tn3270.LoadPS{RWS: set.RWS, LCID: logoLCID, First: 0x41, Clear: true,
 			Format: format, Width: cw, Height: ch, Extended: ext, Symbols: symbols}.StructuredField()
 	}
 	if err == nil {
-		err = go3270.WriteStructuredFields(u.g, sf)
+		err = tn3270.WriteStructuredFields(u.g, sf)
 	}
 	if err != nil {
 		u.b.Log.Printf("node %d: logo: %v", u.n.Num, err)
@@ -272,7 +275,7 @@ func (u *ui) setupGraphics() {
 // logoFields puts the logo at row, col: programmed symbols' fields, or
 // nothing (vector graphics are drawn after the screen, by drawLogo); the
 // rows it takes.
-func (u *ui) logoFields(row, col int) (go3270.Screen, int) {
+func (u *ui) logoFields(row, col int) (ibmterm.Screen, int) {
 	if u.logo == nil {
 		return nil, 0
 	}
@@ -281,14 +284,14 @@ func (u *ui) logoFields(row, col int) (go3270.Screen, int) {
 		u.logoAt = [2]int{row, col}
 		return nil, rows
 	}
-	var scr go3270.Screen
+	var scr ibmterm.Screen
 	for i, r := range u.logo.rows {
 		if row+i >= u.rows-4 || col+1+len(r) >= u.cols {
 			break
 		}
 		scr = append(scr,
-			go3270.Field{Row: row + i, Col: col, CharSet: logoLCID, Raw: r, Color: go3270.Turquoise},
-			go3270.Field{Row: row + i, Col: col + 1 + len(r), Autoskip: true})
+			ibmterm.Field{Row: row + i, Col: col, CharSet: logoLCID, Raw: r, Color: ibmterm.Turquoise},
+			ibmterm.Field{Row: row + i, Col: col + 1 + len(r), Autoskip: true})
 	}
 	return scr, len(u.logo.rows)
 }
@@ -315,9 +318,9 @@ func (u *ui) drawLogo() error {
 		}
 		rows = append(rows, b.String())
 	}
-	sf, err := go3270.ImagePicture(x, y, go3270.Bitmap{Color: go3270.Turquoise, Rows: rows})
+	sf, err := tn3270.ImagePicture(x, y, tn3270.Bitmap{Color: ibmterm.Turquoise, Rows: rows})
 	if err == nil {
-		err = go3270.WriteStructuredFields(u.g, sf)
+		err = tn3270.WriteStructuredFields(u.g, sf)
 	}
 	if err != nil {
 		return err
@@ -345,9 +348,26 @@ var qcodeNames = map[byte]string{
 	0xb5: "Extended Drawing Routine", 0xb6: "Graphic Symbol Sets", 0xff: "Null",
 }
 
+// Capabilities5250 is a 5250's line for the log: its type, size, colors,
+// code page and device name.
+func Capabilities5250(dev tn5250.DevInfo) string {
+	rows, cols := dev.Size()
+	parts := []string{fmt.Sprintf("%s %dx%d", dev.TerminalType(), cols, rows)}
+	if dev.Color() {
+		parts = append(parts, "color")
+	}
+	if cp := dev.Codepage(); cp != nil {
+		parts = append(parts, "cp "+cp.ID())
+	}
+	if n := dev.DeviceName(); n != "" {
+		parts = append(parts, "device "+n)
+	}
+	return strings.Join(parts, ", ")
+}
+
 // Capabilities describes what a 3270 can do, in a line, for the log.
-func Capabilities(dev go3270.DevInfo) string {
-	rows, cols := dev.AltDimensions()
+func Capabilities(dev tn3270.DevInfo) string {
+	rows, cols := dev.Size()
 	var parts []string
 	parts = append(parts, fmt.Sprintf("%s %dx%d", dev.TerminalType(), cols, rows))
 	if cp := dev.Codepage(); cp != nil {
@@ -385,8 +405,11 @@ func Capabilities(dev go3270.DevInfo) string {
 func (u *ui) terminal() error {
 	u.n.Doing("Terminal info")
 	d := u.dev
-	rows, cols := d.AltDimensions()
+	rows, cols := d.Size()
 	yn := map[bool]string{true: "yes", false: "no"}
+	if d.Kind() == ibmterm.Kind5250 {
+		return u.terminal5250()
+	}
 	cp := "default (1047)"
 	if c := d.Codepage(); c != nil {
 		cp = c.ID()
@@ -436,6 +459,41 @@ func (u *ui) terminal() error {
 		per := (u.cols - 6) / 3 // bytes a line
 		for i := 0; i < len(r); i += per {
 			lines = append(lines, "    "+fmt.Sprintf("% X", r[i:min(i+per, len(r))]))
+		}
+	}
+	return u.list("Your terminal", "", lines)
+}
+
+// terminal5250 is the terminal information of a 5250: its type, size,
+// colors, code page and the NEW-ENVIRON variables that it sent.
+func (u *ui) terminal5250() error {
+	d := u.dev
+	rows, cols := d.Size()
+	yn := map[bool]string{true: "yes", false: "no"}
+	cp := "default (037)"
+	if c := d.Codepage(); c != nil {
+		cp = c.ID()
+	}
+	lines := []string{
+		fmt.Sprintf("Terminal type:        %s (5250)", d.TerminalType()),
+		fmt.Sprintf("Screen:               %d x %d", cols, rows),
+		fmt.Sprintf("Colors:               %s", yn[d.Color()]),
+		fmt.Sprintf("Code page:            %s", cp),
+		"Graphics:             none on a 5250",
+	}
+	n3, _ := d.(no3270)
+	if t, ok := n3.Terminal.(tn5250.DevInfo); ok {
+		env := t.Environ()
+		names := make([]string, 0, len(env))
+		for k := range env {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		if len(names) > 0 {
+			lines = append(lines, "", "Environment (NEW-ENVIRON):")
+		}
+		for _, k := range names {
+			lines = append(lines, fmt.Sprintf("  %-18s  %s", k, env[k]))
 		}
 	}
 	return u.list("Your terminal", "", lines)

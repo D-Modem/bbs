@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-// TestFind: each terminal gets its own kind of file, else the plain ones; an
+// TestFind: each terminal gets its own kind of file, else the plain ones (a
+// 5250 a .5250, else a .3270); an
 // .ans is CP437 with its SAUCE dropped; a file too big, a name not valid or a
 // path out, or no set, finds nothing; EncodeCP437 puts '?' for what CP437
 // lacks.
@@ -18,6 +19,8 @@ func TestFind(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "welcome.asc"), []byte("Hi @USER@, plain"), 0644)
 	os.WriteFile(filepath.Join(dir, "welcome.3270"), []byte("{yellow}Hi{default} @USER@"), 0644)
 	os.WriteFile(filepath.Join(dir, "only.txt"), []byte("text"), 0644)
+	os.WriteFile(filepath.Join(dir, "menu.5250"), []byte("{blue}5250"), 0644)
+	os.WriteFile(filepath.Join(dir, "menu.3270"), []byte("{blue}3270"), 0644)
 	os.WriteFile(filepath.Join(dir, "big.asc"), make([]byte, MaxSize+1), 0644)
 	s := &Set{Dir: dir}
 	for _, c := range []struct {
@@ -30,6 +33,9 @@ func TestFind(t *testing.T) {
 		{"welcome", Plain, "Hi @USER@, plain", Text},
 		{"welcome", TN3270, "{yellow}Hi{default} @USER@", Color},
 		{"only", TN3270, "text", Text},
+		{"welcome", TN5250, "{yellow}Hi{default} @USER@", Color}, // no .5250: the .3270
+		{"menu", TN5250, "{blue}5250", Color},
+		{"menu", TN3270, "{blue}3270", Color},
 		{"only", ANSI, "text", Text},
 	} {
 		sc, ok := s.Find(c.name, c.kind)

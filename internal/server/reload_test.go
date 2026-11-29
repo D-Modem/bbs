@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/D-Modem/bbs/internal/bbs"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 const reloadConf = `[general]
@@ -80,7 +80,7 @@ func TestReload(t *testing.T) {
 // the sysop's menu.
 func configEnv(t *testing.T, ansi string) (*env, string) {
 	var p string
-	e := startFull(t, ui3270.Graphics{}, nil, func(b *bbs.BBS, dir string) {
+	e := startFull(t, uiblock.Graphics{}, nil, func(b *bbs.BBS, dir string) {
 		p = filepath.Join(dir, "bbs.conf")
 		if err := writeFile(p, reloadConf); err != nil {
 			t.Fatal(err)
@@ -191,7 +191,7 @@ func TestConfig3270(t *testing.T) {
 	}
 	addr := freeTCP(t)
 	var p string
-	e := startFull(t, ui3270.Graphics{}, nil, func(b *bbs.BBS, dir string) {
+	e := startFull(t, uiblock.Graphics{}, nil, func(b *bbs.BBS, dir string) {
 		p = filepath.Join(dir, "bbs.conf")
 		writeFile(p, reloadConf)
 		r := NewReloader(p, b)

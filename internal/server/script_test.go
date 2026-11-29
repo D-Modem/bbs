@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/D-Modem/bbs/internal/bbs"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // withScripts gives a BBS the sample scripts and a menu with them.
@@ -35,7 +35,7 @@ func withScripts(t *testing.T) func(*bbs.BBS, string) {
 // 3270: the same screens, drawn by each.
 func TestScriptOnBoth(t *testing.T) {
 	addr := freeTCP(t)
-	e := startFull(t, ui3270.Graphics{}, nil, withScripts(t),
+	e := startFull(t, uiblock.Graphics{}, nil, withScripts(t),
 		&Listener{Name: "modem", Kind: "raw", Address: "modem.sock", ANSI: "no"},
 		&Listener{Name: "telnet", Kind: "telnet", Address: addr, TN3270: true})
 	d := login(e, "alice", "alicepass1")
@@ -132,7 +132,7 @@ var r = ui.form({title: "Many", fields: fs});
 ui.show("Result", ["confirm " + yes, "f0=" + r.f0 + " f29=" + r.f29 + " f5=" + r.f5]);
 `), 0644)
 	addr := freeTCP(t)
-	startFull(t, ui3270.Graphics{}, nil, func(b *bbs.BBS, _ string) {
+	startFull(t, uiblock.Graphics{}, nil, func(b *bbs.BBS, _ string) {
 		b.ScriptsDir = scripts
 		it, err := bbs.ParseMenuItem("s", "script:screens Screens")
 		if err != nil {

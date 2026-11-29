@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 	"github.com/D-Modem/bbs/internal/xfer"
 )
 
@@ -14,7 +14,7 @@ import (
 // to a User ID and read by its recipient in command mode, a download of
 // it by B Plus, and a message uploaded TAPCIS's way.
 func TestCompuServeMail(t *testing.T) {
-	e := startFull(t, ui3270.Graphics{}, nil, nil, cisListener())
+	e := startFull(t, uiblock.Graphics{}, nil, nil, cisListener())
 
 	d := cisLogin(e, "72000,1", "alicepass1")
 	// PARAMS.SCR, as TAPCIS 5.4 sends it: every reply waits for "!"

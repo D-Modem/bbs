@@ -175,12 +175,12 @@ func init() {
 			return s.sysopMenu()
 		}, avail: func(_ *Session, u *store.User) bool { return u.Sysop }},
 		"terminal": {run: func(s *Session, _ bbs.Command, _ *menuRun) error {
-			if s.UI.Kind() != TN3270 {
-				s.UI.Say(view.Plain, "That is for 3270 terminals.")
+			if !BlockMode(s.UI.Kind()) {
+				s.UI.Say(view.Plain, "That is for 3270 and 5250 terminals.")
 				return nil
 			}
 			return s.UI.TerminalInfo()
-		}, avail: func(s *Session, _ *store.User) bool { return s.UI.Kind() == TN3270 }},
+		}, avail: func(s *Session, _ *store.User) bool { return BlockMode(s.UI.Kind()) }},
 		"logoff": {run: plain((*Session).logoff)},
 		"door": {run: func(s *Session, c bbs.Command, _ *menuRun) error {
 			for _, d := range s.UI.Doors() {

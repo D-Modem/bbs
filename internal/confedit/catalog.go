@@ -190,6 +190,7 @@ var keyHelp = map[string]string{
 	"listen.tls_key":           "The certificate's private key (PEM); not needed with acme.",
 	"listen.host_keys":         "SSH listeners: the host key files, by spaces (default: made beside the database the first time).",
 	"listen.tn3270":            "yes: 3270 terminals (c3270, x3270, a mainframe's) may come in by this telnet listener and get full screens.",
+	"listen.tn5250":            "yes: 5250 terminals (tn5250, tn5250j, IBM i Access Client Solutions) may come in by this telnet listener and get full screens.",
 	"security.deny_file":       "A file of addresses and networks (one a line, CIDR) refused before the login.",
 	"security.name_deny_file":  "A file of names no new user may take, one a line (* wildcards).",
 	"security.hack_log":        "Where failed logins and refused callers are written, apart from the log.",

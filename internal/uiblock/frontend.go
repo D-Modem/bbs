@@ -1,10 +1,11 @@
-package ui3270
+package uiblock
 
 import (
 	"fmt"
+	"github.com/D-Modem/go-ibmterm"
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 
 	"github.com/D-Modem/bbs/internal/app"
 	"github.com/D-Modem/bbs/internal/door"
@@ -14,8 +15,13 @@ import (
 
 // What only a 3270 does, for internal/app.
 
-// Kind is app.TN3270: a 3270.
-func (u *ui) Kind() string { return app.TN3270 }
+// Kind is app.TN3270 on a 3270 and app.TN5250 on a 5250.
+func (u *ui) Kind() string {
+	if u.dev.Kind() == ibmterm.Kind5250 {
+		return app.TN5250
+	}
+	return app.TN3270
+}
 
 // ShowScreen: a 3270's display files always wait for Enter.
 func (u *ui) ShowScreen(name string, wait bool) (bool, error) { return u.screen(name) }
@@ -49,7 +55,7 @@ func (u *ui) ReceiveData(int64) ([]byte, error) { return nil, nil }
 // DataCommand runs an IND$FILE transfer of a file made for the caller.
 func (u *ui) DataCommand(cmd string, get func(string) ([]byte, func(), error), put func(string, []byte) string) (string, error) {
 	u.user = u.n.User()
-	ind, ok := go3270.ParseIndFile(cmd)
+	ind, ok := tn3270.ParseIndFile(cmd)
 	if !ok {
 		return "Commands here are IND$FILE GET and PUT, from your emulator's file transfer.", nil
 	}
@@ -59,7 +65,7 @@ func (u *ui) DataCommand(cmd string, get func(string) ([]byte, func(), error), p
 // FileCommand runs an IND$FILE transfer typed on a file area's command line.
 func (u *ui) FileCommand(a *store.FileArea, cmd string) (string, error) {
 	u.user = u.n.User()
-	ind, ok := go3270.ParseIndFile(cmd)
+	ind, ok := tn3270.ParseIndFile(cmd)
 	if !ok {
 		return "Commands here are IND$FILE GET and PUT, from your emulator's file transfer.", nil
 	}
@@ -68,7 +74,7 @@ func (u *ui) FileCommand(a *store.FileArea, cmd string) (string, error) {
 
 // Terminal is the terminal's line on the profile.
 func (u *ui) Terminal() string {
-	rows, cols := u.dev.AltDimensions()
+	rows, cols := u.dev.Size()
 	cp := "default"
 	if c := u.dev.Codepage(); c != nil {
 		cp = c.ID()

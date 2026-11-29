@@ -3,7 +3,7 @@ INHERIT: .site/mkdocs-base.yml
 # also published to the GitHub wiki), built with brand's shared theme and
 # workflow.  The nav follows docs/wiki/_Sidebar.md.
 site_name: D-Modem bbs
-site_description: A bulletin board system in Go for telnet, SSH, TN3270 and modem callers
+site_description: A bulletin board system in Go for telnet, SSH, TN3270, TN5250 and modem callers
 site_url: https://d-modem.github.io/bbs/
 repo_url: https://github.com/D-Modem/bbs
 repo_name: D-Modem/bbs
@@ -36,6 +36,7 @@ nav:
     - "SSH": SSH.md
     - "Modem callers": Modem-Callers.md
     - "TN3270": TN3270.md
+    - "TN5250": TN5250.md
     - "Sixel graphics": Sixel-Graphics.md
     - "PETSCII and RIP": PETSCII-and-RIP.md
     - "Terminal identification": Terminal-Identification.md

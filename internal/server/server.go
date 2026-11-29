@@ -1,11 +1,12 @@
 // Package server takes the BBS's callers: it listens, works out what kind
-// of terminal each one has and hands it to the text or 3270 front end.
+// of terminal each one has and hands it to the text or block-mode front end.
 //
 // A listener is one of:
 //
 //   - telnet: a telnet server.  A client that says it is a 3270
-//     (IBM-3278-2-E, IBM-DYNAMIC, ...) is negotiated into TN3270 by go3270
-//     and gets the 3270 screens; any other gets the text BBS.
+//     (IBM-3278-2-E, IBM-DYNAMIC, ...) or a 5250 (IBM-3179-2, IBM-3477-FC,
+//     ...) is negotiated into TN3270 or TN5250 by go-ibmterm and gets the
+//     block-mode screens; any other gets the text BBS.
 //   - raw: no protocol, the caller's bytes as they come: app_dmodem's
 //     mode = tcp, a dmodem-login tcp or unix item, a terminal on a serial line
 //     server.
@@ -37,7 +38,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
+	"github.com/D-Modem/go-ibmterm/tn3270"
+	"github.com/D-Modem/go-ibmterm/tn5250"
 	"golang.org/x/crypto/ssh"
 
 	"github.com/D-Modem/bbs/internal/bbs"
@@ -47,7 +50,7 @@ import (
 	"github.com/D-Modem/bbs/internal/sockets"
 	"github.com/D-Modem/bbs/internal/telnet"
 	"github.com/D-Modem/bbs/internal/textui"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // Listener is a [listen NAME] section.
@@ -57,6 +60,7 @@ type Listener struct {
 	Address       string // host:port, or a unix socket's path
 	Via           string // how its callers came, for who's online
 	TN3270        bool   // telnet: take 3270 clients
+	TN5250        bool   // telnet: take 5250 clients
 	ANSI          string // auto, yes, no: the terminal's ANSI, if not told
 	UTF8          string // auto, yes, no
 	Sixel         string // auto or yes (ask the terminal), no
@@ -97,8 +101,8 @@ func (l *Listener) path() string { return strings.TrimPrefix(l.Address, "unix:")
 type Server struct {
 	B         *bbs.BBS
 	Listeners []*Listener
-	Graphics  ui3270.Graphics // for 3270s
-	LogoFile  string          // the logo for sixel terminals ("": the name)
+	Graphics  uiblock.Graphics // for 3270s
+	LogoFile  string           // the logo for sixel terminals ("": the name)
 
 	mu    sync.Mutex
 	perIP map[string]int
@@ -341,7 +345,7 @@ func (c timedConn) Write(p []byte) (int, error) {
 // ends only this call.
 func (s *Server) handle(nc net.Conn, l *Listener) {
 	defer nc.Close()
-	// a bug in a protocol library (go3270 has had panics a client could
+	// a bug in a protocol library (go3270, now go-ibmterm, has had panics a client could
 	// cause) costs this caller their call, not everyone theirs
 	defer func() {
 		if r := recover(); r != nil {
@@ -480,7 +484,8 @@ func callDetails(c *bbs.Caller, p bbs.Place) string {
 	return ": " + strings.Join(parts, ", ")
 }
 
-// telnet: a 3270 to go3270, anything else to the text BBS
+// telnet: a 3270 or a 5250 to the block-mode BBS, anything else to the text
+// BBS
 func (s *Server) telnet(c net.Conn, l *Listener, node *bbs.Node) error {
 	tc := telnet.New(c)
 	tt, err := tc.ProbeTermType(3 * time.Second)
@@ -489,7 +494,10 @@ func (s *Server) telnet(c net.Conn, l *Listener, node *bbs.Node) error {
 	}
 	node.SetTerminal(node.Caller.Via, tt)
 	if l.TN3270 && telnet.Is3270(tt) {
-		return s.tn3270(tc, l, node)
+		return s.block(tc, l, node, "tn3270")
+	}
+	if l.TN5250 && tn5250.Is5250(tt) {
+		return s.block(tc, l, node, "tn5250")
 	}
 	if !tc.Spoke() {
 		// not a telnet client at all: a raw terminal
@@ -531,15 +539,16 @@ func (s *Server) marvel(c net.Conn, l *Listener, node *bbs.Node) error {
 	return marvel.Call(s.B, node, tc)
 }
 
-// tn3270 hands a telnet connection to go3270 and runs the 3270 BBS on it;
-// a client that stops answering during the negotiation is hung up after
-// 30 seconds.
-func (s *Server) tn3270(tc *telnet.Conn, l *Listener, node *bbs.Node) error {
+// block hands a telnet connection to go-ibmterm (kind "tn3270" or
+// "tn5250": its tn3270 or tn5250 package) and runs the block-mode BBS on
+// it; a client that stops answering during the negotiation is hung up
+// after 30 seconds.
+func (s *Server) block(tc *telnet.Conn, l *Listener, node *bbs.Node, kind string) error {
 	raw, err := tc.Handoff3270(2 * time.Second)
 	if err != nil {
 		return err
 	}
-	// go3270 negotiates without deadlines of its own (and clears those
+	// go-ibmterm negotiates without deadlines of its own (and clears those
 	// set): a client that stops answering is hung up.  Whichever ends
 	// first, negotiation or the wait, decides, so a negotiation ending
 	// as time runs out keeps its connection
@@ -549,17 +558,29 @@ func (s *Server) tn3270(tc *telnet.Conn, l *Listener, node *bbs.Node) error {
 			raw.Close()
 		}
 	})
-	dev, err := go3270.NegotiateTelnet(raw)
+	var dev ibmterm.Terminal
+	var caps string
+	if kind == "tn5250" {
+		var d tn5250.DevInfo
+		if d, err = tn5250.NegotiateTelnet(raw); err == nil {
+			dev, caps = d, uiblock.Capabilities5250(d)
+		}
+	} else {
+		var d tn3270.DevInfo
+		if d, err = tn3270.NegotiateTelnet(raw); err == nil {
+			dev, caps = d, uiblock.Capabilities(d)
+		}
+	}
 	if !state.CompareAndSwap(0, 1) {
-		return errors.New("tn3270: negotiation timed out")
+		return errors.New(kind + ": negotiation timed out")
 	}
 	watchdog.Stop()
 	if err != nil {
-		return fmt.Errorf("tn3270: %w", err)
+		return fmt.Errorf("%s: %w", kind, err)
 	}
-	node.SetTerminal("tn3270", dev.TerminalType())
-	s.B.Log.Printf("node %d: tn3270 %s", node.Num, ui3270.Capabilities(dev))
-	return ui3270.Run(s.B, node, raw, dev, ui3270.Options{CreateTrusted: l.CreateUsers,
+	node.SetTerminal(kind, dev.TerminalType())
+	s.B.Log.Printf("node %d: %s %s", node.Num, kind, caps)
+	return uiblock.Run(s.B, node, raw, dev, uiblock.Options{CreateTrusted: l.CreateUsers,
 		Graphics: s.Graphics})
 }
 

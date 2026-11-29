@@ -20,7 +20,8 @@ more files, one for each type of terminal:
 | `NAME.ans` | ANSI art in CP437, as ANSI editors (PabloDraw, Moebius, TheDraw) save it. The BBS removes a SAUCE record after ^Z | ANSI terminals |
 | `NAME.asc` | text (UTF-8 or ASCII) with [tags](#tags) for colour, one page at a time | all text terminals. 3270s when there is no `.3270` |
 | `NAME.txt` | the same as `.asc` | the same |
-| `NAME.3270` | text with colour tags (below) | 3270s |
+| `NAME.3270` | text with colour tags (below) | 3270s, and 5250s when there is no `.5250` |
+| `NAME.5250` | the same as `.3270` | 5250s |
 | `NAME.rip` | RIPscrip (graphics and ANSI) in CP437. Its buttons send keys to the menu that shows it | [RIP terminals](PETSCII-and-RIP) |
 | `NAME.seq` | PETSCII, as C64 editors save it, sent as it is (no @-codes) | [Commodores](PETSCII-and-RIP) |
 
@@ -31,6 +32,7 @@ Each terminal gets the first file that it can show:
 - A plain terminal: `.asc` or `.txt`.
 - A Commodore: `.seq`, then `.asc` or `.txt` (translated).
 - A 3270: `.3270`, `.asc` or `.txt`.
+- A 5250: `.5250`, `.3270`, `.asc` or `.txt`.
 
 The BBS sends ANSI art to a UTF-8 terminal as UTF-8. It sends it to all
 other terminals as its original CP437 bytes, as SyncTERM, NetRunner and

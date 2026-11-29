@@ -8,7 +8,7 @@ tests cover.
 |---|---|
 | `cmd/bbs` | the command: `serve`, `check`, `config`, `init`, and the administration commands (`user`, `area`, `file`, `mail`, `fido`, `backup`, `acme`, `ca` and more) |
 | `internal/server` | listeners, session headers, rlogin, SSH, identification of 3270s and other terminals |
-| `internal/telnet` | the server side of telnet: options, terminal type, window size, the handoff to go3270 |
+| `internal/telnet` | the server side of telnet: options, terminal type, window size, the handoff to go-ibmterm |
 | `internal/confedit` | edits bbs.conf as a sysop does by hand, and keeps the comments; the catalog of keys read from bbs.conf.sample (embedded by the root package), and the keys that a reload applies |
 | `internal/sockets` | ports bound as root and given to the BBS: the BBS changes to its user, in the same process |
 | `internal/backup` | backups: the configuration, a database snapshot and the files in one tar.gz; list, prune, restore |
@@ -21,7 +21,7 @@ tests cover.
 | `internal/events` | the sysop's scheduled events |
 | `internal/app` | the screens after the login, for all front ends: menus, areas, mail, files, who is online, the profile, validation, a page to the sysop |
 | `internal/textui` | the text front end: the login, line editing, ANSI detection, paging, RIP menus; the screens as prompts and keys; chat, doors, transfers |
-| `internal/ui3270` | the 3270 front end: the logon, the screens as fields and PF keys on go3270; chat, IND$FILE, its graphics |
+| `internal/uiblock` | the block-mode front end for 3270s and 5250s: the logon, the screens as fields and PF keys on go-ibmterm; chat; on a 3270, IND$FILE and graphics |
 | `internal/sixel` | the sixel encoder |
 | `internal/petscii` | the character set of the Commodore: translation of ANSI and UTF-8 output, and of keys input |
 | `internal/rip` | RIPscrip: MegaNums, commands, menu scenes |
@@ -136,8 +136,8 @@ server that listens on unix sockets. The list that follows gives what the tests 
   and one with a header that is not trusted; a login and a post; a new
   user; rlogin with a correct password, a wrong password, and trusted;
   limits by caller ID; all lines busy; a telnet ANSI client; a TN3270
-  client through go3270's negotiation to the logon screen and out with
-  PF3.
+  client and a TN5250 client through the negotiation of go-ibmterm to the
+  logon screen and out with PF3 or F3.
 - **Transfers:** the transfer protocols against lrzsz (`sx`/`rx`,
   `sb`/`rb`, `sz`/`rz`) and C-Kermit in the two directions, and ZMODEM
   over a line that causes damage to bytes; uploads and downloads through

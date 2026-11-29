@@ -11,7 +11,7 @@ import (
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/cis"
 	"github.com/D-Modem/bbs/internal/store"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 	"github.com/D-Modem/bbs/internal/xfer"
 )
 
@@ -124,7 +124,7 @@ func cimStart(t *testing.T, d *dialog) *xfer.BTransport {
 // then a Secure Login.
 func TestCompuServeCIM(t *testing.T) {
 	var post int64
-	e := startFull(t, ui3270.Graphics{}, func(s *bbs.Settings) { s.FailDelay = 0 }, func(b *bbs.BBS, dir string) {
+	e := startFull(t, uiblock.Graphics{}, func(s *bbs.Settings) { s.FailDelay = 0 }, func(b *bbs.BBS, dir string) {
 		a, err := b.Store.CreateArea("Hardware", "", false)
 		if err != nil {
 			t.Fatal(err)

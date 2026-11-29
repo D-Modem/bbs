@@ -1,4 +1,4 @@
-package ui3270
+package uiblock
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 
 	"github.com/D-Modem/bbs/internal/files"
 	"github.com/D-Modem/bbs/internal/store"
@@ -29,9 +29,9 @@ const (
 // indFile runs an IND$FILE transfer the emulator started: GET sends a file
 // of the area, PUT receives one into it.  The message is for the screen
 // after.
-func (u *ui) indFile(a *store.FileArea, ind *go3270.IndFile) (string, error) {
+func (u *ui) indFile(a *store.FileArea, ind *tn3270.IndFile) (string, error) {
 	conn := u.g.Conn // the transfer's records are not screens: no guard
-	if go3270.DFTBufferSize(u.dev) == 0 {
+	if tn3270.DFTBufferSize(u.dev) == 0 {
 		// the emulator waits for the transfer to start, and gives up
 		return "Your emulator does not do DFT file transfers.", nil
 	}
@@ -40,7 +40,7 @@ func (u *ui) indFile(a *store.FileArea, ind *go3270.IndFile) (string, error) {
 		name = name[i+1:]
 	}
 	end := func(msg string) (string, error) {
-		if err := go3270.DFTMessage(conn, dftTimeout, msg); err != nil {
+		if err := tn3270.DFTMessage(conn, dftTimeout, msg); err != nil {
 			u.b.Log.Printf("node %d: IND$FILE: %v", u.n.Num, err)
 		}
 		if msg == transOK {
@@ -64,10 +64,10 @@ func (u *ui) indFile(a *store.FileArea, ind *go3270.IndFile) (string, error) {
 		defer r.Close()
 		u.n.Doing("Downloading " + f.Name)
 		start := time.Now()
-		n, err := go3270.SendFileDFT(conn, u.dev, r, dftTimeout)
+		n, err := tn3270.SendFileDFT(conn, u.dev, r, dftTimeout)
 		if err != nil {
 			u.b.Log.Printf("node %d: %s: IND$FILE GET %q failed: %v", u.n.Num, u.user.Name, f.Name, err)
-			if errors.Is(err, go3270.ErrDFTAborted) {
+			if errors.Is(err, tn3270.ErrDFTAborted) {
 				return "The transfer was cancelled.", nil
 			}
 			return end(transRead)
@@ -98,11 +98,11 @@ func (u *ui) indFile(a *store.FileArea, ind *go3270.IndFile) (string, error) {
 		return end(transWrite)
 	}
 	u.n.Doing("Uploading to " + a.Name)
-	n, err := go3270.ReceiveFileDFT(conn, u.dev, up, u.b.Files.MaxSize, dftTimeout)
+	n, err := tn3270.ReceiveFileDFT(conn, u.dev, up, u.b.Files.MaxSize, dftTimeout)
 	if err != nil {
 		up.Abort()
 		u.b.Log.Printf("node %d: %s: IND$FILE PUT %q failed after %d bytes: %v", u.n.Num, u.user.Name, name, n, err)
-		if errors.Is(err, go3270.ErrDFTAborted) {
+		if errors.Is(err, tn3270.ErrDFTAborted) {
 			return "The transfer was cancelled.", nil
 		}
 		return end(transWrite)
@@ -121,10 +121,10 @@ const maxData = 16 << 20
 
 // indData runs an IND$FILE transfer of a file made for the caller: GET
 // sends what get makes of the name, PUT gives what came to put.
-func (u *ui) indData(ind *go3270.IndFile, get func(string) ([]byte, func(), error),
+func (u *ui) indData(ind *tn3270.IndFile, get func(string) ([]byte, func(), error),
 	put func(string, []byte) string) (string, error) {
 	conn := u.g.Conn
-	if go3270.DFTBufferSize(u.dev) == 0 {
+	if tn3270.DFTBufferSize(u.dev) == 0 {
 		return "Your emulator does not do DFT file transfers.", nil
 	}
 	name := strings.Trim(ind.Name, `'"`)
@@ -132,7 +132,7 @@ func (u *ui) indData(ind *go3270.IndFile, get func(string) ([]byte, func(), erro
 		name = name[i+1:]
 	}
 	end := func(msg string) {
-		if err := go3270.DFTMessage(conn, dftTimeout, msg); err != nil {
+		if err := tn3270.DFTMessage(conn, dftTimeout, msg); err != nil {
 			u.b.Log.Printf("node %d: IND$FILE: %v", u.n.Num, err)
 		}
 	}
@@ -143,9 +143,9 @@ func (u *ui) indData(ind *go3270.IndFile, get func(string) ([]byte, func(), erro
 			return capital(err.Error()) + ".", nil
 		}
 		u.n.Doing("Downloading " + name)
-		if _, err := go3270.SendFileDFT(conn, u.dev, bytes.NewReader(data), dftTimeout); err != nil {
+		if _, err := tn3270.SendFileDFT(conn, u.dev, bytes.NewReader(data), dftTimeout); err != nil {
 			u.b.Log.Printf("node %d: %s: IND$FILE GET %q failed: %v", u.n.Num, u.user.Name, name, err)
-			if errors.Is(err, go3270.ErrDFTAborted) {
+			if errors.Is(err, tn3270.ErrDFTAborted) {
 				return "The transfer was cancelled.", nil
 			}
 			end(transRead)
@@ -161,9 +161,9 @@ func (u *ui) indData(ind *go3270.IndFile, get func(string) ([]byte, func(), erro
 	}
 	var buf bytes.Buffer
 	u.n.Doing("Uploading " + name)
-	if _, err := go3270.ReceiveFileDFT(conn, u.dev, &buf, maxData, dftTimeout); err != nil {
+	if _, err := tn3270.ReceiveFileDFT(conn, u.dev, &buf, maxData, dftTimeout); err != nil {
 		u.b.Log.Printf("node %d: %s: IND$FILE PUT %q failed: %v", u.n.Num, u.user.Name, name, err)
-		if errors.Is(err, go3270.ErrDFTAborted) {
+		if errors.Is(err, tn3270.ErrDFTAborted) {
 			return "The transfer was cancelled.", nil
 		}
 		end(transWrite)

@@ -1,4 +1,4 @@
-package ui3270
+package uiblock
 
 // Pictures (an image board's, view.Picture) on a 3270, the best way the
 // terminal has:
@@ -22,7 +22,8 @@ import (
 	"image/color"
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 	"golang.org/x/image/draw"
 
 	"github.com/D-Modem/bbs/internal/view"
@@ -53,7 +54,7 @@ type laidOut struct {
 	p                    *view.Picture
 	row, col, rows, cols int
 	mode                 string
-	fields               go3270.Screen
+	fields               ibmterm.Screen
 	used                 int
 	sfs                  [][]byte // vector graphics, drawn after the screen
 	loads                [][]byte // Load PS, sent before it
@@ -97,7 +98,7 @@ func (u *ui) cell() (int, int) {
 // pictures are drawn after it, by drawGraphics, over cells left empty) and
 // the rows it takes; 0 rows: it is not shown, and its Alt is the caller's
 // to say.
-func (u *ui) picture(p *view.Picture, row, col, rows, cols int) (go3270.Screen, int) {
+func (u *ui) picture(p *view.Picture, row, col, rows, cols int) (ibmterm.Screen, int) {
 	mode := u.pictureMode()
 	if mode == picNone || p == nil || p.Load == nil || rows < 1 || cols < 1 {
 		return nil, 0
@@ -142,12 +143,12 @@ func (u *ui) layOut(mode string, p *view.Picture, row, col, rows, cols int) *lai
 	// fitted in pels, which are square: the shape it has
 	w, h := fitSize(img.Bounds().Dx(), img.Bounds().Dy(), maxW, maxH)
 	used := (h + ch - 1) / ch
-	bitmaps := go3270.DitherBitmaps(scale(img, w, h), go3270.GraphicColors(u.dev))
+	bitmaps := tn3270.DitherBitmaps(scale(img, w, h), tn3270.GraphicColors(u.dev))
 	// graphics coordinates: pels, 0,0 the middle of the screen, y upwards
 	x := col*cw - u.cols*cw/2
 	y := u.rows*ch/2 - row*ch
 	// a screen has one picture: its segments are numbered from 1
-	sfs, _, err := go3270.ImagePictures(x, y, go3270.PictureOptions{Mix: go3270.MixOverpaint}, bitmaps...)
+	sfs, _, err := tn3270.ImagePictures(x, y, tn3270.PictureOptions{Mix: tn3270.MixOverpaint}, bitmaps...)
 	if err != nil {
 		u.b.Log.Printf("node %d: picture: %v", u.n.Num, err)
 		return &laidOut{}
@@ -177,13 +178,13 @@ func scale(img image.Image, w, h int) *image.RGBA {
 
 // blockColors are the 3270's colors for blocks.
 var blockColors = []struct {
-	c   go3270.Color
+	c   ibmterm.Color
 	rgb color.RGBA
 }{
-	{go3270.Blue, color.RGBA{0, 0, 255, 255}}, {go3270.Red, color.RGBA{255, 0, 0, 255}},
-	{go3270.Pink, color.RGBA{255, 0, 255, 255}}, {go3270.Green, color.RGBA{0, 255, 0, 255}},
-	{go3270.Turquoise, color.RGBA{0, 255, 255, 255}}, {go3270.Yellow, color.RGBA{255, 255, 0, 255}},
-	{go3270.White, color.RGBA{255, 255, 255, 255}},
+	{ibmterm.Blue, color.RGBA{0, 0, 255, 255}}, {ibmterm.Red, color.RGBA{255, 0, 0, 255}},
+	{ibmterm.Pink, color.RGBA{255, 0, 255, 255}}, {ibmterm.Green, color.RGBA{0, 255, 0, 255}},
+	{ibmterm.Turquoise, color.RGBA{0, 255, 255, 255}}, {ibmterm.Yellow, color.RGBA{255, 255, 0, 255}},
+	{ibmterm.White, color.RGBA{255, 255, 255, 255}},
 }
 
 // colorDist is how far apart two colors look: green counts most.
@@ -206,18 +207,18 @@ var blocks = []struct {
 // blockFields draws img, two pixels a cell each way, in blocks from row,
 // col: a cell is one color, or black, so each takes the color and the
 // block nearest its four pixels.  Runs of a color are one Set Attribute.
-func blockFields(img *image.RGBA, row, col int) go3270.Screen {
+func blockFields(img *image.RGBA, row, col int) ibmterm.Screen {
 	dist := colorDist
 	black := color.RGBA{0, 0, 0, 255}
-	var scr go3270.Screen
+	var scr ibmterm.Screen
 	cells := img.Bounds().Dx() / 2
 	for r := 0; r < img.Bounds().Dy()/2; r++ {
 		var run strings.Builder
-		var runColor go3270.Color
+		var runColor ibmterm.Color
 		runAt := 0
 		flush := func(at int) {
 			if run.Len() > 0 {
-				scr = append(scr, go3270.Field{Row: row + r, Col: col + runAt, AttributeOnly: true,
+				scr = append(scr, ibmterm.Field{Row: row + r, Col: col + runAt, AttributeOnly: true,
 					Color: runColor, Content: run.String()})
 			}
 			run.Reset()
@@ -262,8 +263,8 @@ func blockFields(img *image.RGBA, row, col int) go3270.Screen {
 // set too, if charSet: a terminal without programmed symbols may refuse
 // it), at the end of a picture: a Set Attribute lasts the rest of the
 // screen's write, its text after the picture too.
-func resetAttributes(row, col int, charSet bool) go3270.Field {
-	return go3270.Field{Row: row, Col: col, AttributeOnly: true, DefaultCharSet: charSet}
+func resetAttributes(row, col int, charSet bool) ibmterm.Field {
+	return ibmterm.Field{Row: row, Col: col, AttributeOnly: true, DefaultCharSet: charSet}
 }
 
 // drawGraphics draws the screen's vector graphics, the logo and pictures,
@@ -273,7 +274,7 @@ func (u *ui) drawGraphics() error {
 		return err
 	}
 	for _, p := range u.pictures {
-		if err := go3270.WriteStructuredFields(u.g, p.sfs...); err != nil {
+		if err := tn3270.WriteStructuredFields(u.g, p.sfs...); err != nil {
 			return err
 		}
 		u.drawn = true

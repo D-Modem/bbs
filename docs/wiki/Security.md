@@ -13,7 +13,7 @@ callers out, and the settings for telnet over TLS.
   again before it shows it. No escape sequences, control characters, C1
   controls, bidirectional overrides or invalid UTF-8 get to the terminal
   of a different caller. On a 3270, these items become 3270 orders after
-  conversion to EBCDIC, and go3270 does not filter them.
+  conversion to EBCDIC, and go-ibmterm does not filter them.
 - Limits on all items: lengths of names, subjects and lines, message
   size, telnet subnegotiations, session headers, rlogin fields, and 64 KB
   for the answer of a 3270 screen. Timeouts for each step (telnet and

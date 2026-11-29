@@ -6,6 +6,7 @@
 //	NAME.asc    plain text (UTF-8 or ASCII), paged
 //	NAME.txt    the same
 //	NAME.3270   text for 3270s, with {color} tags
+//	NAME.5250   text for 5250s, with {color} tags (else NAME.3270)
 //	NAME.rip    RIPscrip (graphics, and ANSI), in CP437, for RIP terminals
 //	NAME.seq    PETSCII, sent to a Commodore as it is (no @-codes)
 //
@@ -37,6 +38,7 @@ const (
 	TN3270
 	RIP
 	PETSCII
+	TN5250
 )
 
 // Format is a display file's.
@@ -46,7 +48,7 @@ type Format int
 const (
 	Text  Format = iota // .asc, .txt
 	Art                 // .ans
-	Color               // .3270
+	Color               // .3270, .5250
 	Raw                 // .seq: Bytes, as they are
 )
 
@@ -84,6 +86,8 @@ func (s *Set) Find(name string, kind Kind) (*Screen, bool) {
 		tries = []string{".asc", ".txt"}
 	case TN3270:
 		tries = []string{".3270", ".asc", ".txt"}
+	case TN5250:
+		tries = []string{".5250", ".3270", ".asc", ".txt"}
 	case RIP:
 		tries = []string{".rip", ".ans", ".asc", ".txt"}
 	case PETSCII:
@@ -102,7 +106,7 @@ func (s *Set) Find(name string, kind Kind) (*Screen, bool) {
 		case ".seq":
 			sc.Format, sc.Bytes = Raw, b
 			return sc, true
-		case ".3270":
+		case ".3270", ".5250":
 			sc.Format = Color
 			sc.Text = strings.ToValidUTF8(string(b), "?")
 		default:

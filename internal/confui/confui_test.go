@@ -302,7 +302,7 @@ func TestServices(t *testing.T) {
 		open("Finger"), expect("Enabled", "no", false, set("Enabled", "yes")), set("online", "no"), back,
 		open("SSH"), key("add"),
 		expect("type", "ssh", true, set("address", ":2222")), back, back,
-		open("TN3270"), set("[listen telnet] takes 3270s", "no"), back,
+		open("TN3270 and TN5250"), set("[listen telnet] takes 3270s", "no"), back,
 		expect("Telnet", "1 listener", false, back),
 		save,
 	}}

@@ -1,10 +1,10 @@
-package ui3270
+package uiblock
 
 import (
 	"fmt"
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
 
 	"github.com/D-Modem/bbs/internal/bbs"
 )
@@ -75,25 +75,25 @@ func (u *ui) chat(room, msg string) error {
 		room := u.rows - 5
 		start := max(0, len(log)-room)
 		for i, l := range log[start:] {
-			color := go3270.Green
+			color := ibmterm.Green
 			if strings.HasPrefix(l, "->") || strings.HasPrefix(l, "<-") || strings.HasPrefix(l, "You ") {
-				color = go3270.Blue
+				color = ibmterm.Blue
 			}
 			scr = append(scr, u.text(2+i, 1, l, color, false))
 		}
-		scr = append(scr, u.text(u.rows-3, 0, "===>", go3270.Turquoise, false))
+		scr = append(scr, u.text(u.rows-3, 0, "===>", ibmterm.Turquoise, false))
 		scr = append(scr, u.input(u.rows-3, 5, u.cols-7, "line", false)...)
 		resp, v, err := u.show(scr, nil)
 		if err != nil {
 			return err
 		}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			if u.n.Room() == fmt.Sprintf("sysop-%d", u.n.Num) {
 				u.n.CancelPage()
 			}
 			return nil
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 			out, leave, err := u.n.ChatCommand(v["line"])
 			add(out...)
 			if err != nil {
@@ -112,6 +112,6 @@ func (u *ui) chat(room, msg string) error {
 // message shows a line until Enter.
 func (u *ui) message(s string) {
 	scr := u.frame("", "Enter=Continue", "")
-	scr = append(scr, u.text(3, 2, s, go3270.White, true))
+	scr = append(scr, u.text(3, 2, s, ibmterm.White, true))
 	u.show(scr, nil)
 }

@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // TestVT220: a VT220 on a raw line says what it is: it gets DEC line
 // drawing and Latin-1, bold for colors, and shows as a VT220.
 func TestVT220(t *testing.T) {
-	e := startFull(t, ui3270.Graphics{}, nil, screensOnly(map[string]string{"welcome.asc": "┌──┐ café ░\n"}),
+	e := startFull(t, uiblock.Graphics{}, nil, screensOnly(map[string]string{"welcome.asc": "┌──┐ café ░\n"}),
 		&Listener{Name: "vt", Kind: "raw", Address: "vt.sock", ANSI: "auto", UTF8: "auto", Sixel: "auto", RIP: "auto", VT: "auto"})
 	d := e.dial("vt.sock")
 	d.expect("\x1b[6n")

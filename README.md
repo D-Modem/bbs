@@ -2,12 +2,14 @@
 
 # bbs
 
-bbs is a bulletin board system in Go for telnet, SSH, TN3270 and modem
-callers.
+bbs is a bulletin board system in Go for telnet, SSH, TN3270, TN5250 and
+modem callers.
 
 One telnet port serves all types of terminal. A TN3270 client (x3270,
-c3270, wc3270, Vista, PCOMM) gets full 3270 screens with PF keys, through
-[go3270](https://github.com/D-Modem/go3270). All other clients get a text
+c3270, wc3270, Vista, PCOMM) gets full 3270 screens with PF keys. A TN5250
+client (tn5250, tn5250j, IBM i Access Client Solutions) gets the same
+screens with F keys, at 80 x 24 or 132 x 27. Both go through
+[go-ibmterm](https://github.com/D-Modem/go-ibmterm). All other clients get a text
 BBS, with ANSI colour if the terminal has it. Modem callers connect
 through the D-Modem suite. They connect through
 [app_dmodem](https://github.com/D-Modem/D-Modem) directly from Asterisk, or
@@ -36,7 +38,7 @@ bbs has these functions:
 - File areas with X/Y/ZMODEM, Kermit, IND$FILE and FTP.
 - E-mail: IMAP, POP3 and SMTP, to and from the internet, directly or through a smarthost.
 - Networks: FidoNet and other FTNs, QWK, NNTP newsgroups, IRC (also a link into an IRC network as a TS6 or P10 hub server), AIM and ICQ, MSN Messenger, Yahoo! Messenger, and MRC.
-- Terminals: ANSI, VT, PETSCII, RIPscrip, sixel and 3270 graphics. Telnet, SSH and web callers can also select the line speed of a modem (300 to 115200 bit/s).
+- Terminals: ANSI, VT, PETSCII, RIPscrip, sixel and 3270 graphics, and 5250 screens. Telnet, SSH and web callers can also select the line speed of a modem (300 to 115200 bit/s).
 - On the web: a forum, image boards, a web terminal and an HTTP API.
 - Time: bbs follows NTP, NTS and PTP servers, and it serves all three protocols.
 - Certificates: the ACME client of bbs gets and renews certificates from Let's Encrypt, ZeroSSL and other providers, for all TLS servers.
@@ -80,7 +82,7 @@ future work is in [TODO.md](TODO.md).
 | [gui](https://github.com/D-Modem/gui) | D-Modem on the desktop: one Win32 app for Windows, macOS and Linux |
 | [hardware](https://github.com/D-Modem/hardware) | pico-serial: RP2040 serial adapters and phone-line USB sticks |
 | [login](https://github.com/D-Modem/login) | dmodem-login: the login, menu and LDAP provider for dial-up callers |
-| [bbs](https://github.com/D-Modem/bbs) | A bulletin board for telnet, SSH, TN3270 and modem callers |
+| [bbs](https://github.com/D-Modem/bbs) | A bulletin board for telnet, SSH, TN3270, TN5250 and modem callers |
 | [brand](https://github.com/D-Modem/brand) | Logos, colours, type and the naming guide |
 
 ## Licence

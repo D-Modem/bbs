@@ -139,7 +139,10 @@ line_speed_ask = no
 ; A listener:
 ;   type = telnet        a telnet server; with tn3270 = yes (the default),
 ;                        a client that says it is a 3270 (IBM-3278-2-E,
-;                        IBM-DYNAMIC) gets the 3270 screens
+;                        IBM-DYNAMIC) gets the 3270 screens; with
+;                        tn5250 = yes (the default), a client that says it
+;                        is a 5250 (IBM-3179-2, IBM-3477-FC) gets the same
+;                        screens in 5250 form, 24x80 or 27x132
 ;          raw           the caller's bytes as they come, no protocol:
 ;                        app_dmodem's mode = tcp, dmodem-login tcp/unix items
 ;          rlogin        RFC 1282, as dmodem-login's rlogin items speak it
@@ -299,12 +302,13 @@ line_speed_ask = no
 ;challenge = tls-alpn
 ;key_type = ec256
 
-; telnet and TN3270, for everyone (port 23 needs root or
+; telnet, TN3270 and TN5250, for everyone (port 23 needs root or
 ; CAP_NET_BIND_SERVICE)
 [listen telnet]
 type = telnet
 address = :2300
 tn3270 = yes
+tn5250 = yes
 max_per_ip = 4
 
 ; telnet over TLS (port 992), for SyncTERM (TelnetS), c3270 L:host:992;

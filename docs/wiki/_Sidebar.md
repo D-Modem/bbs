@@ -17,6 +17,7 @@
 - [SSH](SSH)
 - [Modem callers](Modem-Callers)
 - [TN3270](TN3270)
+- [TN5250](TN5250)
 - [Sixel graphics](Sixel-Graphics)
 - [PETSCII and RIP](PETSCII-and-RIP)
 - [Terminal identification](Terminal-Identification)
