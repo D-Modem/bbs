@@ -10,7 +10,7 @@ import (
 
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/screens"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // TestCustomConfig: [menu NAME] and [strings] sections and screens_dir read;
@@ -159,7 +159,7 @@ func customizeBBS(t *testing.T, b *bbs.BBS, top string, files map[string]string)
 
 // TestCustomText: the sysop's screens, menus and strings on the text BBS.
 func TestCustomText(t *testing.T) {
-	e := startFull(t, ui3270.Graphics{}, nil, customize(t, map[string]string{
+	e := startFull(t, uiblock.Graphics{}, nil, customize(t, map[string]string{
 		"logon.ans":    "\x1b[1;36m\xc9\xcd\xcd\xbb @BBS@ \xc8\xcd\xcd\xbc\x1b[0m\r\n\x1aSAUCE00 not shown",
 		"welcome.asc":  "Hello @USER@, @NEWMAIL@ new mail, node @NODE:3@.\n",
 		"bulletin.asc": "Bulletin one\n@PAUSE@Bulletin two\n",
@@ -222,7 +222,7 @@ func TestCustomTags(t *testing.T) {
 		b.Menus["extras"].Prompt = "{magenta}Extras{reset}> "
 		tagMenus(t, b)
 	}
-	e := startFull(t, ui3270.Graphics{}, nil, tags,
+	e := startFull(t, uiblock.Graphics{}, nil, tags,
 		&Listener{Name: "modem", Kind: "raw", Address: "modem.sock", ANSI: "yes", UTF8: "no"},
 		&Listener{Name: "plain", Kind: "raw", Address: "plain.sock", ANSI: "no", UTF8: "no"})
 
@@ -286,7 +286,7 @@ func TestCustom3270(t *testing.T) {
 		"bulletin.asc": "{yellow}A plain bulletin{blink}\n", // a text terminal's tags: a 3270 has blink none
 		"goodbye.3270": "{white}So long, @USER@.\n",
 	})
-	startFull(t, ui3270.Graphics{}, nil, func(b *bbs.BBS, top string) { prep(b, top); tagMenus(t, b) },
+	startFull(t, uiblock.Graphics{}, nil, func(b *bbs.BBS, top string) { prep(b, top); tagMenus(t, b) },
 		&Listener{Name: "telnet", Kind: "telnet", Address: addr, TN3270: true})
 	script := strings.Join([]string{
 		"Connect(" + addr + ")", "Wait(10,InputField)", "Ascii()",

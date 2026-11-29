@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // TestShared3270: the screens internal/app shares, on a 3270 (s3270): the
@@ -16,7 +16,7 @@ func TestShared3270(t *testing.T) {
 		t.Skip("no s3270")
 	}
 	addr := freeTCP(t)
-	e := startFull(t, ui3270.Graphics{}, nil, nil,
+	e := startFull(t, uiblock.Graphics{}, nil, nil,
 		&Listener{Name: "telnet", Kind: "telnet", Address: addr, TN3270: true},
 		&Listener{Name: "modem", Kind: "raw", Address: "modem.sock", ANSI: "no"})
 	script := strings.Join([]string{

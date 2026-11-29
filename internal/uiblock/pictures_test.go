@@ -1,4 +1,4 @@
-package ui3270
+package uiblock
 
 import (
 	"bytes"
@@ -11,7 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 
 	"github.com/D-Modem/bbs/internal/view"
 )
@@ -32,14 +33,14 @@ var pcommReplies = [][]string{{
 }}
 
 // pcomm is a DevInfo as NegotiateTelnet makes it of PCOMM's answers.
-func pcomm(t *testing.T) go3270.DevInfo {
+func pcomm(t *testing.T) tn3270.DevInfo {
 	t.Helper()
 	return pcommWith(t, pcommReplies)
 }
 
 // pcommTriple is PCOMM with programmed symbols alone (no vector
 // graphics): three single-plane sets and three triple-plane ones.
-func pcommTriple(t *testing.T) go3270.DevInfo {
+func pcommTriple(t *testing.T) tn3270.DevInfo {
 	t.Helper()
 	first := append([]string{}, pcommReplies[0]...)
 	for i, r := range first {
@@ -57,7 +58,7 @@ func pcommTriple(t *testing.T) go3270.DevInfo {
 // telnet options as an IBM-3278-2-E, the Query with replies[0] and, where there
 // is a replies[1], the Query List with it (query replies in hex, without their
 // lengths and 0x81).
-func pcommWith(t *testing.T, replies [][]string) go3270.DevInfo {
+func pcommWith(t *testing.T, replies [][]string) tn3270.DevInfo {
 	t.Helper()
 	srv, cli := net.Pipe()
 	t.Cleanup(func() { srv.Close(); cli.Close() })
@@ -103,7 +104,7 @@ func pcommWith(t *testing.T, replies [][]string) go3270.DevInfo {
 			}
 		}
 	}()
-	dev, err := go3270.NegotiateTelnet(srv)
+	dev, err := tn3270.NegotiateTelnet(srv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,13 +184,13 @@ func TestBlockFields(t *testing.T) {
 		t.Fatalf("fields %+v", scr)
 	}
 	// the colors set back after it, not the character set
-	if f := scr[2]; !f.AttributeOnly || f.Color != go3270.DefaultColor || f.DefaultCharSet || f.Content != "" {
+	if f := scr[2]; !f.AttributeOnly || f.Color != ibmterm.DefaultColor || f.DefaultCharSet || f.Content != "" {
 		t.Errorf("reset %+v", f)
 	}
-	if f := scr[0]; f.Row != 7 || f.Col != 2 || f.Color != go3270.Red || f.Content != "▀▌ " || !f.AttributeOnly {
+	if f := scr[0]; f.Row != 7 || f.Col != 2 || f.Color != ibmterm.Red || f.Content != "▀▌ " || !f.AttributeOnly {
 		t.Errorf("first %+v", f)
 	}
-	if f := scr[1]; f.Col != 5 || f.Color != go3270.Blue || f.Content != "█" {
+	if f := scr[1]; f.Col != 5 || f.Color != ibmterm.Blue || f.Content != "█" {
 		t.Errorf("second %+v", f)
 	}
 }
@@ -237,10 +238,10 @@ func TestSymbolPicture(t *testing.T) {
 		t.Errorf("%d symbols", symbols)
 	}
 	last := fields[len(fields)-1]
-	if !last.AttributeOnly || !last.DefaultCharSet || last.Color != go3270.DefaultColor {
+	if !last.AttributeOnly || !last.DefaultCharSet || last.Color != ibmterm.DefaultColor {
 		t.Errorf("no reset after it: %+v", last)
 	}
-	colorsSeen := map[go3270.Color]bool{}
+	colorsSeen := map[ibmterm.Color]bool{}
 	for _, f := range fields[:len(fields)-1] {
 		if !f.AttributeOnly || f.CharSet < 0xc2 || f.CharSet > 0xc3 || len(f.Raw) == 0 || f.Row < 5 || f.Row >= 5+used {
 			t.Fatalf("field %+v", f)
@@ -252,7 +253,7 @@ func TestSymbolPicture(t *testing.T) {
 		}
 		colorsSeen[f.Color] = true
 	}
-	for _, c := range []go3270.Color{go3270.Red, go3270.Yellow, go3270.Blue} {
+	for _, c := range []ibmterm.Color{ibmterm.Red, ibmterm.Yellow, ibmterm.Blue} {
 		if !colorsSeen[c] {
 			t.Errorf("no %x cells: %v", c, colorsSeen)
 		}
@@ -263,7 +264,7 @@ func TestSymbolPicture(t *testing.T) {
 }
 
 // drawSymbols draws symbol fields as the terminal would, 2x, to a PNG.
-func drawSymbols(t *testing.T, name string, fields go3270.Screen, loads [][]byte) {
+func drawSymbols(t *testing.T, name string, fields ibmterm.Screen, loads [][]byte) {
 	syms := map[[2]byte][]byte{} // LCID, code point: 18 bytes of format 1
 	for _, sf := range loads {
 		data := sf[5:]
@@ -271,7 +272,7 @@ func drawSymbols(t *testing.T, name string, fields go3270.Screen, loads [][]byte
 			syms[[2]byte{sf[2], byte(0x41 + i/18)}] = data[i : i+18]
 		}
 	}
-	rgb := map[go3270.Color]color.RGBA{}
+	rgb := map[ibmterm.Color]color.RGBA{}
 	for _, bc := range blockColors {
 		rgb[bc.c] = bc.rgb
 	}
@@ -346,7 +347,7 @@ func TestColorSymbolPicture(t *testing.T) {
 		lcid := sf[2]
 		if sf[1]&0x80 != 0 && sf[5] == 6 { // extended, through the color plane
 			planes[lcid] = append(planes[lcid], sf[10])
-			if (sf[1]&0x40 != 0) != (sf[10] == go3270.PlaneBlue) {
+			if (sf[1]&0x40 != 0) != (sf[10] == tn3270.PlaneBlue) {
 				t.Errorf("LCID %x plane %d: clear %v", lcid, sf[10], sf[1]&0x40 != 0)
 			}
 		}
@@ -362,7 +363,7 @@ func TestColorSymbolPicture(t *testing.T) {
 	neutral, single := 0, 0
 	for _, f := range fields[:len(fields)-1] {
 		if planes[f.CharSet] != nil {
-			if f.Color != go3270.White {
+			if f.Color != ibmterm.White {
 				t.Errorf("a triple-plane run not neutral: %+v", f)
 			}
 			neutral++
@@ -380,7 +381,7 @@ func TestColorSymbolPicture(t *testing.T) {
 
 // drawColorSymbols draws symbol fields as the terminal would, triple-plane
 // sets' cells in their planes' colors, 2x, to a PNG.
-func drawColorSymbols(t *testing.T, name string, fields go3270.Screen, loads [][]byte) {
+func drawColorSymbols(t *testing.T, name string, fields ibmterm.Screen, loads [][]byte) {
 	type key struct {
 		lcid, code, plane byte
 	}
@@ -402,7 +403,7 @@ func drawColorSymbols(t *testing.T, name string, fields go3270.Screen, loads [][
 		}
 		return s[2+y]&(0x80>>(x-1)) != 0
 	}
-	rgb := map[go3270.Color]color.RGBA{}
+	rgb := map[ibmterm.Color]color.RGBA{}
 	for _, bc := range blockColors {
 		rgb[bc.c] = bc.rgb
 	}

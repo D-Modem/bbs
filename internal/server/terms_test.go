@@ -9,7 +9,7 @@ import (
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/petscii"
 	"github.com/D-Modem/bbs/internal/screens"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // pet is text as a Commodore is sent it (no colors).
@@ -63,7 +63,7 @@ func screensOnly(files map[string]string) func(*bbs.BBS, string) {
 // (with DEL), one column menus, colors, a .seq screen, the profile.
 func TestPETSCII(t *testing.T) {
 	seq := "\x1c\x12HI\x92\x0d" // red, reverse "hi"
-	e := startFull(t, ui3270.Graphics{}, nil, screensOnly(map[string]string{"welcome.seq": seq}),
+	e := startFull(t, uiblock.Graphics{}, nil, screensOnly(map[string]string{"welcome.seq": seq}),
 		&Listener{Name: "c64", Kind: "raw", Address: "c64.sock", ANSI: "auto", PETSCII: "yes", RIP: "auto"})
 	d := e.dial("c64.sock")
 	d.expect(string(petscii.Start()))
@@ -167,7 +167,7 @@ func TestPETSCIIFound(t *testing.T) {
 // a .rip screen, and the text screens between; an ANSI one that does not
 // answer gets the text menus.
 func TestRIP(t *testing.T) {
-	e := startFull(t, ui3270.Graphics{}, nil, screensOnly(map[string]string{
+	e := startFull(t, uiblock.Graphics{}, nil, screensOnly(map[string]string{
 		"welcome.rip": "!|*\r\n!|c0F\r\n!|@0A0AWelcome @USER@\r\n", "welcome.ans": "not this"}),
 		&Listener{Name: "modem", Kind: "raw", Address: "modem.sock", ANSI: "yes", RIP: "auto", Sixel: "auto"})
 	d := e.dial("modem.sock")

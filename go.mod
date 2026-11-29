@@ -6,7 +6,7 @@ toolchain go1.26.10
 
 require (
 	blitiri.com.ar/go/spf v1.5.1
-	github.com/D-Modem/go3270 v0.9.14-0.20261105104944-a6550eb72c38
+	github.com/D-Modem/go-ibmterm v0.9.14-0.20261129123011-79bd937cfa91
 	github.com/D-Modem/login v0.0.0-20261123093027-0b12898be648
 	github.com/D-Modem/retrossl v0.0.0-20261111132527-5c74d8027d9e
 	github.com/coder/websocket v1.8.13

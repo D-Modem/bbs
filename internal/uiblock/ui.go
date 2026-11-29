@@ -1,17 +1,21 @@
-// Package ui3270 is the BBS on a 3270 terminal (a TN3270 client such as
-// x3270, c3270, wc3270 or Vista): full screens of fields, sent and read
-// whole by go3270, PF keys to move about.
-package ui3270
+// Package uiblock is the BBS on a block-mode terminal: a 3270 (a TN3270
+// client such as x3270, c3270, wc3270 or Vista) or a 5250 (a TN5250 client
+// such as tn5250 or IBM i Access Client Solutions).  Full screens of
+// fields, sent and read whole by go-ibmterm, PF (or F) keys to move about.
+// The graphics and IND$FILE are for a 3270 only.
+package uiblock
 
 import (
 	"errors"
 	"net"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 
 	"github.com/D-Modem/bbs/internal/app"
 	"github.com/D-Modem/bbs/internal/bbs"
@@ -61,7 +65,7 @@ type ui struct {
 	b        *bbs.BBS
 	n        *bbs.Node
 	g        *guard
-	dev      go3270.DevInfo
+	dev      tn3270.DevInfo // on a 5250, a no3270
 	rows     int
 	cols     int
 	o        Options
@@ -82,11 +86,15 @@ type ui struct {
 	sayBad     bool     // and it is of something refused or failed
 }
 
-// Run is a caller's session on a 3270, from the logon screen to the
-// goodbye.  dev is go3270's NegotiateTelnet's.
-func Run(b *bbs.BBS, n *bbs.Node, conn net.Conn, dev go3270.DevInfo, o Options) error {
+// Run is a caller's session on a 3270 or a 5250, from the logon screen to
+// the goodbye.  dev is from tn3270.NegotiateTelnet or tn5250.NegotiateTelnet.
+func Run(b *bbs.BBS, n *bbs.Node, conn net.Conn, term ibmterm.Terminal, o Options) error {
+	dev, ok := term.(tn3270.DevInfo)
+	if !ok {
+		dev = no3270{term}
+	}
 	u := &ui{b: b, n: n, g: &guard{Conn: conn}, dev: dev, o: o}
-	u.rows, u.cols = dev.AltDimensions()
+	u.rows, u.cols = dev.Size()
 	if u.rows < 24 || u.cols < 80 {
 		u.rows, u.cols = 24, 80
 	}
@@ -116,7 +124,7 @@ func (u *ui) run() error {
 
 // show sends a screen and returns the caller's answer, the values merged
 // over vals.  Clear and the PA keys show the screen again.
-func (u *ui) show(scr go3270.Screen, vals map[string]string) (go3270.Response, map[string]string, error) {
+func (u *ui) show(scr ibmterm.Screen, vals map[string]string) (ibmterm.Response, map[string]string, error) {
 	crow, ccol := 1, 1
 	for _, f := range scr {
 		if f.Write {
@@ -129,20 +137,20 @@ func (u *ui) show(scr go3270.Screen, vals map[string]string) (go3270.Response, m
 	for {
 		if u.drawn {
 			// vector graphics stay until the terminal is reset: Erase/Reset,
-			// to the alternate screen size if that is what go3270 writes to
+			// to the alternate screen size if that is what go-ibmterm writes to
 			flag := byte(0)
 			if u.rows != 24 || u.cols != 80 {
 				flag = 0x80
 			}
-			if err := go3270.WriteStructuredFields(u.g, []byte{0x03, flag}); err != nil {
-				return go3270.Response{}, nil, err
+			if err := tn3270.WriteStructuredFields(u.g, []byte{0x03, flag}); err != nil {
+				return ibmterm.Response{}, nil, err
 			}
 			u.drawn = false
 		}
 		if len(u.loads) > 0 {
 			// the symbols before the screen that shows them
-			if err := go3270.WriteStructuredFields(u.g, u.loads...); err != nil {
-				return go3270.Response{}, nil, err
+			if err := tn3270.WriteStructuredFields(u.g, u.loads...); err != nil {
+				return ibmterm.Response{}, nil, err
 			}
 		}
 		u.g.n = 0
@@ -154,8 +162,11 @@ func (u *ui) show(scr go3270.Screen, vals map[string]string) (go3270.Response, m
 			d = u.deadline
 		}
 		u.g.SetReadDeadline(d)
-		resp, err := go3270.ShowScreenOpts(scr, vals, u.g, go3270.ScreenOpts{
-			AltScreen: u.dev, Codepage: u.dev.Codepage(),
+		if m, ok := vals["msg"]; ok {
+			vals["msg"] = u.keyNames(m)
+		}
+		resp, err := ibmterm.ShowScreenOpts(scr, vals, u.g, ibmterm.ScreenOpts{
+			Terminal: u.dev, Codepage: u.dev.Codepage(),
 			CursorRow: crow, CursorCol: ccol,
 			PostSendCallback: func(any) error { return u.drawGraphics() },
 		})
@@ -166,9 +177,17 @@ func (u *ui) show(scr go3270.Screen, vals map[string]string) (go3270.Response, m
 			}
 			return resp, nil, err
 		}
-		switch resp.AID {
-		case go3270.AIDClear, go3270.AIDPA1, go3270.AIDPA2, go3270.AIDPA3:
+		// Clear, the PA keys and the 5250 keys that send no fields show
+		// the screen again.  Page Up and Page Down (a 5250's Roll keys)
+		// are the PF7 and PF8 of the screens.
+		if !resp.Key.HasData() {
 			continue
+		}
+		switch resp.Key {
+		case ibmterm.KeyPageUp:
+			resp.Key = ibmterm.KeyF7
+		case ibmterm.KeyPageDown:
+			resp.Key = ibmterm.KeyF8
 		}
 		out := map[string]string{}
 		for k, v := range vals {
@@ -184,61 +203,73 @@ func (u *ui) show(scr go3270.Screen, vals map[string]string) (go3270.Response, m
 // goodbye shows a last screen, not waiting for an answer.
 func (u *ui) goodbye(msg string) {
 	scr := u.frame("Goodbye", "", "")
-	scr = append(scr, u.text(u.rows/2, 2, msg, go3270.White, true))
+	scr = append(scr, u.text(u.rows/2, 2, msg, ibmterm.White, true))
 	u.sendLast(scr)
 }
 
 // sendLast sends a screen that is answered by nothing: the last.
-func (u *ui) sendLast(scr go3270.Screen) {
+func (u *ui) sendLast(scr ibmterm.Screen) {
 	u.g.SetWriteDeadline(time.Now().Add(10 * time.Second))
-	go3270.ShowScreenOpts(scr, nil, u.g, go3270.ScreenOpts{AltScreen: u.dev,
+	ibmterm.ShowScreenOpts(scr, nil, u.g, ibmterm.ScreenOpts{Terminal: u.dev,
 		Codepage: u.dev.Codepage(), NoResponse: true})
 	u.g.SetWriteDeadline(time.Time{})
 }
 
 // text is a protected field of text at row, col (the attribute there, the
 // text from col+1), cut to the screen.
-func (u *ui) text(row, col int, s string, color go3270.Color, intense bool) go3270.Field {
-	return go3270.Field{Row: row, Col: col, Content: bbs.Trunc(s, u.cols-col-1),
+func (u *ui) text(row, col int, s string, color ibmterm.Color, intense bool) ibmterm.Field {
+	return ibmterm.Field{Row: row, Col: col, Content: bbs.Trunc(s, u.cols-col-1),
 		Color: color, Intense: intense}
 }
 
 // input is a field to type in, width wide, and the attribute that ends it.
-func (u *ui) input(row, col, width int, name string, hidden bool) []go3270.Field {
+func (u *ui) input(row, col, width int, name string, hidden bool) []ibmterm.Field {
 	if col+1+width > u.cols-1 {
 		width = u.cols - 2 - col
 	}
-	return []go3270.Field{
+	return []ibmterm.Field{
 		{Row: row, Col: col, Write: true, Name: name, Hidden: hidden,
-			Color: go3270.Green, Highlighting: go3270.Underscore},
+			Color: ibmterm.Green, Highlighting: ibmterm.Underscore},
 		{Row: row, Col: col + 1 + width, Autoskip: true},
 	}
 }
 
 // frame is a screen's title line, message line and key line.
-func (u *ui) frame(title, keys, msg string) go3270.Screen {
+func (u *ui) frame(title, keys, msg string) ibmterm.Screen {
 	node := "Node " + strconv.Itoa(u.n.Num)
 	name := bbs.Trunc(u.b.Conf().Name, 30)
 	mid := u.cols - 1 - 30 - len(node)
 	head := bbs.Fit(name, 30) + bbs.Fit(centre(title, mid), mid) + node
-	color := go3270.Red
+	color := ibmterm.Red
 	if msg == "" && u.say != "" {
-		msg, u.say, color = u.say, "", go3270.White
+		msg, u.say, color = u.say, "", ibmterm.White
 		if u.sayBad {
-			color, u.sayBad = go3270.Red, false
+			color, u.sayBad = ibmterm.Red, false
 		}
 	}
 	if msg == "" {
 		if msg = u.notice(); msg != "" {
-			color = go3270.Yellow
+			color = ibmterm.Yellow
 		}
 	}
-	return go3270.Screen{
-		u.text(0, 0, head, go3270.Turquoise, true),
-		{Row: u.rows - 2, Col: 0, Name: "msg", Content: bbs.Trunc(msg, u.cols-2),
+	return ibmterm.Screen{
+		u.text(0, 0, head, ibmterm.Turquoise, true),
+		{Row: u.rows - 2, Col: 0, Name: "msg", Content: bbs.Trunc(u.keyNames(msg), u.cols-2),
 			Color: color, Intense: true},
-		u.text(u.rows-1, 0, keys, go3270.Blue, false),
+		u.text(u.rows-1, 0, u.keyNames(keys), ibmterm.Blue, false),
 	}
+}
+
+// pfName is a 3270 key name in a key line or a message: PF1 to PF24.
+var pfName = regexp.MustCompile(`\bPF([1-9][0-9]?)\b`)
+
+// keyNames is s with the key names of this terminal: on a 5250, "PF3"
+// becomes "F3", as IBM i writes it.  On a 3270, s does not change.
+func (u *ui) keyNames(s string) string {
+	if u.dev.Kind() != ibmterm.Kind5250 {
+		return s
+	}
+	return pfName.ReplaceAllString(s, "F$1")
 }
 
 // centre is s, cut to w, with the spaces before it that centre it in w columns
@@ -287,7 +318,7 @@ func (u *ui) logon() error {
 					break
 				}
 				if l = bbs.Clean(l, u.cols-4); l != "" || row > 2 {
-					scr = append(scr, u.text(row, 2, l, go3270.White, false))
+					scr = append(scr, u.text(row, 2, l, ibmterm.White, false))
 					row++
 				}
 			}
@@ -296,14 +327,14 @@ func (u *ui) logon() error {
 		if u.dev.TerminalType() != "" {
 			via += " as " + u.dev.TerminalType()
 		}
-		scr = append(scr, u.text(row+1, 2, via, go3270.Blue, false))
+		scr = append(scr, u.text(row+1, 2, via, ibmterm.Blue, false))
 		r := row + 3
-		scr = append(scr, u.text(r, 2, "Name     ===>", go3270.Turquoise, false))
+		scr = append(scr, u.text(r, 2, "Name     ===>", ibmterm.Turquoise, false))
 		scr = append(scr, u.input(r, 16, bbs.MaxNameLen, "name", false)...)
-		scr = append(scr, u.text(r+1, 2, "Password ===>", go3270.Turquoise, false))
+		scr = append(scr, u.text(r+1, 2, "Password ===>", ibmterm.Turquoise, false))
 		scr = append(scr, u.input(r+1, 16, 32, "password", true)...)
 		if u.b.Conf().NewUsers {
-			scr = append(scr, u.text(r+3, 2, "New here?  Press PF5 to make an account.", go3270.White, false))
+			scr = append(scr, u.text(r+3, 2, "New here?  Press PF5 to make an account.", ibmterm.White, false))
 		}
 		vals["password"] = ""
 		resp, v, err := u.show(scr, vals)
@@ -311,11 +342,11 @@ func (u *ui) logon() error {
 			return err
 		}
 		vals = map[string]string{"name": v["name"]}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			u.bye()
 			return errLogoff
-		case go3270.AIDPF5:
+		case ibmterm.KeyF5:
 			if !u.b.Conf().NewUsers {
 				continue
 			}
@@ -325,7 +356,7 @@ func (u *ui) logon() error {
 			}
 			msg = ""
 			continue
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 		default:
 			continue
 		}
@@ -355,12 +386,12 @@ func (u *ui) register() (bool, error) {
 	for {
 		scr := u.frame("New user", "Enter=Make the account  PF3=Back", msg)
 		scr = append(scr,
-			u.text(2, 2, "Pick a name: letters, digits, spaces, dots and dashes, 2 to 24 long,", go3270.White, false),
-			u.text(3, 2, "and a password of 8 or more characters.", go3270.White, false),
-			u.text(5, 2, "Name        ===>", go3270.Turquoise, false),
-			u.text(6, 2, "Password    ===>", go3270.Turquoise, false),
-			u.text(7, 2, "Again       ===>", go3270.Turquoise, false),
-			u.text(8, 2, "Calling from ==>", go3270.Turquoise, false))
+			u.text(2, 2, "Pick a name: letters, digits, spaces, dots and dashes, 2 to 24 long,", ibmterm.White, false),
+			u.text(3, 2, "and a password of 8 or more characters.", ibmterm.White, false),
+			u.text(5, 2, "Name        ===>", ibmterm.Turquoise, false),
+			u.text(6, 2, "Password    ===>", ibmterm.Turquoise, false),
+			u.text(7, 2, "Again       ===>", ibmterm.Turquoise, false),
+			u.text(8, 2, "Calling from ==>", ibmterm.Turquoise, false))
 		scr = append(scr, u.input(5, 19, bbs.MaxNameLen, "name", false)...)
 		scr = append(scr, u.input(6, 19, 32, "pw", true)...)
 		scr = append(scr, u.input(7, 19, 32, "again", true)...)
@@ -371,10 +402,10 @@ func (u *ui) register() (bool, error) {
 			return false, err
 		}
 		vals = map[string]string{"name": v["name"], "location": v["location"]}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			return false, nil
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 		default:
 			continue
 		}
@@ -398,12 +429,12 @@ func (u *ui) perPage() int { return u.rows - 6 }
 
 // scroll moves a body window by a PF7 or PF8; the new offset, and false if
 // the key was not a scroll.
-func (u *ui) scroll(aid go3270.AID, off, total int) (int, bool) {
+func (u *ui) scroll(aid ibmterm.Key, off, total int) (int, bool) {
 	room := u.rows - 7
 	switch aid {
-	case go3270.AIDPF7:
+	case ibmterm.KeyF7:
 		return max(0, off-room), true
-	case go3270.AIDPF8:
+	case ibmterm.KeyF8:
 		if off+room < total {
 			return off + room, true
 		}
@@ -426,29 +457,29 @@ func (u *ui) editor(title, to, subject string, body []string,
 	for {
 		scr := u.frame(title, "PF5=Send  PF3=Give up", msg)
 		scr = append(scr,
-			u.text(1, 0, "To      ===>", go3270.Turquoise, false),
-			u.text(2, 0, "Subject ===>", go3270.Turquoise, false),
-			u.text(3, 0, u.rule(u.cols-2), go3270.Blue, false))
+			u.text(1, 0, "To      ===>", ibmterm.Turquoise, false),
+			u.text(2, 0, "Subject ===>", ibmterm.Turquoise, false),
+			u.text(3, 0, u.rule(u.cols-2), ibmterm.Blue, false))
 		scr = append(scr, u.input(1, 13, bbs.MaxMailToLen, "to", false)...)
 		scr = append(scr, u.input(2, 13, bbs.MaxSubjectLen, "subject", false)...)
 		for i := 0; i < room; i++ {
-			scr = append(scr, go3270.Field{Row: 4 + i, Col: 0, Write: true,
-				Name: "l" + strconv.Itoa(i), KeepSpaces: true, Color: go3270.Green})
+			scr = append(scr, ibmterm.Field{Row: 4 + i, Col: 0, Write: true,
+				Name: "l" + strconv.Itoa(i), KeepSpaces: true, Color: ibmterm.Green})
 			if 1+width < u.cols {
-				scr = append(scr, go3270.Field{Row: 4 + i, Col: 1 + width, Autoskip: true})
+				scr = append(scr, ibmterm.Field{Row: 4 + i, Col: 1 + width, Autoskip: true})
 			}
 		}
 		// the last line ends here, not at the message line
-		scr = append(scr, go3270.Field{Row: 4 + room, Col: 0, Autoskip: true})
+		scr = append(scr, ibmterm.Field{Row: 4 + room, Col: 0, Autoskip: true})
 		resp, v, err := u.show(scr, vals)
 		if err != nil {
 			return false, err
 		}
 		vals = v
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			return false, nil
-		case go3270.AIDPF5:
+		case ibmterm.KeyF5:
 		default:
 			msg = "Press PF5 to send, PF3 to give up."
 			continue
@@ -471,16 +502,16 @@ func (u *ui) list(title, heading string, lines []string) error {
 }
 
 // listColored is list with each line's color (nil: all green).
-func (u *ui) listColored(title, heading string, lines []string, colors []go3270.Color) error {
+func (u *ui) listColored(title, heading string, lines []string, colors []ibmterm.Color) error {
 	top := 0
 	msg := ""
 	for {
 		scr := u.frame(title, "PF3=Back  PF7=Up  PF8=Down", msg)
 		msg = ""
-		scr = append(scr, u.text(2, 0, heading, go3270.Turquoise, false))
+		scr = append(scr, u.text(2, 0, heading, ibmterm.Turquoise, false))
 		per := u.perPage()
 		for i := 0; i < per && top+i < len(lines); i++ {
-			color := go3270.Green
+			color := ibmterm.Green
 			if top+i < len(colors) {
 				color = colors[top+i]
 			}
@@ -490,12 +521,12 @@ func (u *ui) listColored(title, heading string, lines []string, colors []go3270.
 		if err != nil {
 			return err
 		}
-		switch resp.AID {
-		case go3270.AIDPF3, go3270.AIDEnter:
+		switch resp.Key {
+		case ibmterm.KeyF3, ibmterm.KeyEnter:
 			return nil
-		case go3270.AIDPF7:
+		case ibmterm.KeyF7:
 			top = max(0, top-per)
-		case go3270.AIDPF8:
+		case ibmterm.KeyF8:
 			if top+per < len(lines) {
 				top += per
 			} else {

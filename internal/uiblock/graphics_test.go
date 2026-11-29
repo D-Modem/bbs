@@ -1,11 +1,11 @@
-package ui3270
+package uiblock
 
 import (
 	"image"
 	"image/color"
 	"testing"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 )
 
 // TestCut: an image cut into cells: cells alike are one symbol, an empty cell a
@@ -80,20 +80,20 @@ func TestNameLogo(t *testing.T) {
 // the sets not loadable.
 func TestSymbolCell(t *testing.T) {
 	cases := []struct {
-		s            *go3270.SymbolSets
+		s            *tn3270.SymbolSets
 		w, h, format int
 		ok           bool
 	}{
 		{nil, 0, 0, 0, false},
-		{&go3270.SymbolSets{Loadable: true, SlotWidth: 9, SlotHeight: 16, Formats: 1 << 30,
-			Sets: []go3270.SymbolSet{{RWS: 2, Loadable: true}}}, 9, 16, 1, true},
-		{&go3270.SymbolSets{Loadable: true, SizeMatch: true, SlotWidth: 9, SlotHeight: 12, Formats: 1 << 28,
-			Sets: []go3270.SymbolSet{{RWS: 2, Loadable: true}}}, 9, 12, 3, true},
-		{&go3270.SymbolSets{Loadable: true, SlotWidth: 10, SlotHeight: 20, Formats: 1 << 28,
-			Sets: []go3270.SymbolSet{{RWS: 2, Loadable: true}}}, 8, 20, 3, true}, // no size match: 8 wide
-		{&go3270.SymbolSets{Loadable: true, SlotWidth: 9, SlotHeight: 16, Formats: 1 << 30}, 0, 0, 0, false}, // no sets
-		{&go3270.SymbolSets{Loadable: false, SlotWidth: 9, SlotHeight: 16, Formats: 1 << 30,
-			Sets: []go3270.SymbolSet{{RWS: 2, Loadable: true}}}, 0, 0, 0, false},
+		{&tn3270.SymbolSets{Loadable: true, SlotWidth: 9, SlotHeight: 16, Formats: 1 << 30,
+			Sets: []tn3270.SymbolSet{{RWS: 2, Loadable: true}}}, 9, 16, 1, true},
+		{&tn3270.SymbolSets{Loadable: true, SizeMatch: true, SlotWidth: 9, SlotHeight: 12, Formats: 1 << 28,
+			Sets: []tn3270.SymbolSet{{RWS: 2, Loadable: true}}}, 9, 12, 3, true},
+		{&tn3270.SymbolSets{Loadable: true, SlotWidth: 10, SlotHeight: 20, Formats: 1 << 28,
+			Sets: []tn3270.SymbolSet{{RWS: 2, Loadable: true}}}, 8, 20, 3, true}, // no size match: 8 wide
+		{&tn3270.SymbolSets{Loadable: true, SlotWidth: 9, SlotHeight: 16, Formats: 1 << 30}, 0, 0, 0, false}, // no sets
+		{&tn3270.SymbolSets{Loadable: false, SlotWidth: 9, SlotHeight: 16, Formats: 1 << 30,
+			Sets: []tn3270.SymbolSet{{RWS: 2, Loadable: true}}}, 0, 0, 0, false},
 	}
 	for i, c := range cases {
 		w, h, f, _, ok := symbolCell(fakeDev{c.s})
@@ -103,10 +103,10 @@ func TestSymbolCell(t *testing.T) {
 	}
 }
 
-type fakeDev struct{ s *go3270.SymbolSets }
+type fakeDev struct{ s *tn3270.SymbolSets }
 
 // SymbolSets is the sets given.
-func (f fakeDev) SymbolSets() *go3270.SymbolSets { return f.s }
+func (f fakeDev) SymbolSets() *tn3270.SymbolSets { return f.s }
 
 // CellSize is not known: 0 by 0.
 func (f fakeDev) CellSize() (int, int) { return 0, 0 }

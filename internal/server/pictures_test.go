@@ -13,7 +13,7 @@ import (
 
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/imageboard"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // TestPictures3270: on x3270, which has no vector graphics, an image
@@ -24,7 +24,7 @@ func TestPictures3270(t *testing.T) {
 		t.Skip("no s3270")
 	}
 	addr := freeTCP(t)
-	e := startFull(t, ui3270.Graphics{Vector: true}, nil, func(b *bbs.BBS, dir string) {
+	e := startFull(t, uiblock.Graphics{Vector: true}, nil, func(b *bbs.BBS, dir string) {
 		set := imageboard.Defaults()
 		set.Dir, set.ThreadWait, set.ReplyWait = filepath.Join(dir, "chan"), 0, 0
 		ib := &imageboard.Server{B: b, S: set}

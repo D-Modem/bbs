@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/D-Modem/bbs/internal/bbs"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 	"github.com/D-Modem/bbs/internal/xfer"
 )
 
@@ -30,7 +30,7 @@ func cisLogin(e *env, id, pw string) *dialog {
 // TestCompuServeForums: the message areas as forums: a post from one
 // caller, read, replied to and scanned by another in the period's format.
 func TestCompuServeForums(t *testing.T) {
-	e := startFull(t, ui3270.Graphics{}, nil, func(b *bbs.BBS, dir string) {
+	e := startFull(t, uiblock.Graphics{}, nil, func(b *bbs.BBS, dir string) {
 		for _, name := range []string{"Hardware", "Software"} {
 			a, err := b.Store.CreateArea(name, "", false)
 			if err != nil {
@@ -128,7 +128,7 @@ func TestCompuServeForums(t *testing.T) {
 // period's way, one downloaded by B Plus and one uploaded by Classic B.
 func TestCompuServeLibraries(t *testing.T) {
 	data := bytes.Repeat([]byte("CompuServe B Plus test data\r\n"), 300)
-	e := startFull(t, ui3270.Graphics{}, nil, func(b *bbs.BBS, dir string) {
+	e := startFull(t, uiblock.Graphics{}, nil, func(b *bbs.BBS, dir string) {
 		a, err := b.Store.FileAreaByName("Uploads")
 		if err != nil {
 			t.Fatal(err)

@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // TestCompuServeCB: two callers on the CB Simulator: handles, a channel,
 // /UST, a monitored channel, scrambling and /EXI.
 func TestCompuServeCB(t *testing.T) {
-	e := startFull(t, ui3270.Graphics{}, nil, nil, cisListener())
+	e := startFull(t, uiblock.Graphics{}, nil, nil, cisListener())
 
 	a := cisLogin(e, "72000,1", "alicepass1")
 	a.send("GO CB\r")

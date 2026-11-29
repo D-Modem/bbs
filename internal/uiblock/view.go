@@ -1,11 +1,11 @@
-package ui3270
+package uiblock
 
 import (
 	"fmt"
 	"strconv"
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
 
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/screens"
@@ -15,15 +15,15 @@ import (
 // The shared screens (internal/app) drawn on a 3270: screens of fields,
 // PF keys to act.
 
-var toneColors = map[view.Tone]go3270.Color{view.Plain: go3270.Green, view.Dim: go3270.Blue,
-	view.Bright: go3270.White, view.Good: go3270.Green, view.Bad: go3270.Red, view.Warn: go3270.Yellow}
+var toneColors = map[view.Tone]ibmterm.Color{view.Plain: ibmterm.Green, view.Dim: ibmterm.Blue,
+	view.Bright: ibmterm.White, view.Good: ibmterm.Green, view.Bad: ibmterm.Red, view.Warn: ibmterm.Yellow}
 
-var pfAIDs = map[go3270.AID]int{go3270.AIDPF1: 1, go3270.AIDPF2: 2, go3270.AIDPF3: 3, go3270.AIDPF4: 4,
-	go3270.AIDPF5: 5, go3270.AIDPF6: 6, go3270.AIDPF7: 7, go3270.AIDPF8: 8, go3270.AIDPF9: 9,
-	go3270.AIDPF10: 10, go3270.AIDPF11: 11, go3270.AIDPF12: 12}
+var pfAIDs = map[ibmterm.Key]int{ibmterm.KeyF1: 1, ibmterm.KeyF2: 2, ibmterm.KeyF3: 3, ibmterm.KeyF4: 4,
+	ibmterm.KeyF5: 5, ibmterm.KeyF6: 6, ibmterm.KeyF7: 7, ibmterm.KeyF8: 8, ibmterm.KeyF9: 9,
+	ibmterm.KeyF10: 10, ibmterm.KeyF11: 11, ibmterm.KeyF12: 12}
 
 // pfAction is the action of a PF key ("": none).
-func pfAction(acts []view.Action, aid go3270.AID) string {
+func pfAction(acts []view.Action, aid ibmterm.Key) string {
 	n, ok := pfAIDs[aid]
 	if !ok {
 		return ""
@@ -76,15 +76,15 @@ func wrapped(l view.Line, width int) []string {
 }
 
 // viewLine is a view's line at row as fields, and the rows it took.
-func (u *ui) viewLine(row int, l view.Line) (go3270.Screen, int) {
+func (u *ui) viewLine(row int, l view.Line) (ibmterm.Screen, int) {
 	if l.Bar >= 0 {
 		width := u.cols - 32
-		return go3270.Screen{
-			u.text(row, 2, fmt.Sprintf("%s %5s", bbs.Fit(l.Label, 20), l.Text), go3270.Green, false),
-			u.text(row, 29, u.bar(int(l.Bar*1000+0.5), 1000, width), go3270.Turquoise, false),
+		return ibmterm.Screen{
+			u.text(row, 2, fmt.Sprintf("%s %5s", bbs.Fit(l.Label, 20), l.Text), ibmterm.Green, false),
+			u.text(row, 29, u.bar(int(l.Bar*1000+0.5), 1000, width), ibmterm.Turquoise, false),
 		}, 1
 	}
-	var out go3270.Screen
+	var out ibmterm.Screen
 	rows := wrapped(l, u.cols-4)
 	for i, t := range rows {
 		out = append(out, u.text(row+i, 2, t, toneColors[l.Tone], l.Tone == view.Bright))
@@ -152,21 +152,21 @@ func (u *ui) Menu(m *view.Menu) (string, error) {
 			if helps && u.cols >= 80 {
 				right = u.cols - 3 // what each does beside it
 			}
-			scr = append(scr, u.boxed(row, 2, row+len(m.Items)+1, right, go3270.Blue)...)
+			scr = append(scr, u.boxed(row, 2, row+len(m.Items)+1, right, ibmterm.Blue)...)
 			// the labels after the widest key (a word in a Line menu)
 			labelAt := 7
 			for _, it := range m.Items {
 				labelAt = max(labelAt, 4+len(it.Key)+2)
 			}
 			for i, it := range m.Items {
-				scr = append(scr, u.text(row+1+i, 4, it.Key, go3270.Yellow, true))
+				scr = append(scr, u.text(row+1+i, 4, it.Key, ibmterm.Yellow, true))
 				end := 44
 				if right > 44 {
 					end = 31
 				}
-				scr = append(scr, u.spanFields(row+1+i, labelAt, end, it.Label, go3270.Green)...) // its tags' colors
+				scr = append(scr, u.spanFields(row+1+i, labelAt, end, it.Label, ibmterm.Green)...) // its tags' colors
 				if right > 44 && it.Help != "" {
-					scr = append(scr, u.text(row+1+i, 32, bbs.Trunc(it.Help, right-33), go3270.Turquoise, false))
+					scr = append(scr, u.text(row+1+i, 32, bbs.Trunc(it.Help, right-33), ibmterm.Turquoise, false))
 				}
 			}
 		}
@@ -174,7 +174,7 @@ func (u *ui) Menu(m *view.Menu) (string, error) {
 		if m.Prompt != "" {
 			prompt = bbs.Trunc(screens.Unmark(m.Prompt), 20) // filled in already, tags marked for a text terminal
 		}
-		scr = append(scr, u.text(u.rows-3, 2, prompt, go3270.Turquoise, false))
+		scr = append(scr, u.text(u.rows-3, 2, prompt, ibmterm.Turquoise, false))
 		width := 2
 		if m.Line {
 			width = 12 // a word
@@ -184,10 +184,10 @@ func (u *ui) Menu(m *view.Menu) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			return view.Back, nil
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 		default:
 			continue
 		}
@@ -252,22 +252,22 @@ func (u *ui) Table(t *view.Table) (view.Choice, error) {
 		if t.Command != "" {
 			// the command line first: the cursor goes to it, where an
 			// emulator types IND$FILE
-			scr = append(scr, u.text(u.rows-3, 0, "Command ===>", go3270.Turquoise, false))
+			scr = append(scr, u.text(u.rows-3, 0, "Command ===>", ibmterm.Turquoise, false))
 			scr = append(scr, u.input(u.rows-3, 13, u.cols-15, "cmd", false)...)
-			scr = append(scr, u.text(u.rows-4, 0, t.Command, go3270.Blue, false))
+			scr = append(scr, u.text(u.rows-4, 0, t.Command, ibmterm.Blue, false))
 		}
 		for i := 0; i < len(t.Note) && i <= extra; i++ {
 			scr = append(scr, u.text(1+i, 2, t.Note[i].Text, toneColors[t.Note[i].Tone], false))
 		}
 		if len(t.Columns) > 0 {
 			scr = append(scr, u.text(2+extra, 0, strings.Repeat(" ", lead)+view.Cells(t.Columns, idx, widths, view.Titles(t.Columns)),
-				go3270.Turquoise, false))
+				ibmterm.Turquoise, false))
 		}
 		for i := 0; i < per && top+i < len(t.Rows); i++ {
 			r := t.Rows[top+i]
 			if pick {
-				scr = append(scr, go3270.Field{Row: 3 + extra + i, Col: 0, Write: true, Name: "s" + strconv.Itoa(i),
-					Color: go3270.Green, Highlighting: go3270.Underscore})
+				scr = append(scr, ibmterm.Field{Row: 3 + extra + i, Col: 0, Write: true, Name: "s" + strconv.Itoa(i),
+					Color: ibmterm.Green, Highlighting: ibmterm.Underscore})
 			}
 			line := ""
 			if mark {
@@ -276,9 +276,9 @@ func (u *ui) Table(t *view.Table) (view.Choice, error) {
 			if numW > 0 {
 				line += fmt.Sprintf("%*s ", numW, r.Num)
 			}
-			color := go3270.Green
+			color := ibmterm.Green
 			if r.Hot {
-				color = go3270.White
+				color = ibmterm.White
 			}
 			scr = append(scr, u.text(3+extra+i, 2, line+view.Cells(t.Columns, idx, widths, r.Cells), color, r.Hot))
 		}
@@ -287,16 +287,16 @@ func (u *ui) Table(t *view.Table) (view.Choice, error) {
 			if empty == "" {
 				empty = "Nothing here yet."
 			}
-			scr = append(scr, u.text(4+extra, 2, empty, go3270.White, false))
+			scr = append(scr, u.text(4+extra, 2, empty, ibmterm.White, false))
 		}
 		resp, v, err := u.show(scr, nil)
 		if err != nil {
 			return view.Choice{}, err
 		}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			return view.Choice{Action: view.Back}, nil
-		case go3270.AIDPF7:
+		case ibmterm.KeyF7:
 			switch {
 			case top > 0:
 				top = max(0, top-per)
@@ -306,7 +306,7 @@ func (u *ui) Table(t *view.Table) (view.Choice, error) {
 				msg = "That is the top."
 			}
 			continue
-		case go3270.AIDPF8:
+		case ibmterm.KeyF8:
 			switch {
 			case top+per < len(t.Rows):
 				top += per
@@ -316,7 +316,7 @@ func (u *ui) Table(t *view.Table) (view.Choice, error) {
 				msg = "That is the end."
 			}
 			continue
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 			if pick {
 				for i := 0; i < per && top+i < len(t.Rows); i++ {
 					if strings.TrimSpace(v["s"+strconv.Itoa(i)]) != "" {
@@ -332,7 +332,7 @@ func (u *ui) Table(t *view.Table) (view.Choice, error) {
 			}
 			continue
 		}
-		if id := pfAction(t.Actions, resp.AID); id != "" {
+		if id := pfAction(t.Actions, resp.Key); id != "" {
 			return view.Choice{Action: id}, nil
 		}
 	}
@@ -355,38 +355,38 @@ func (u *ui) Message(m *view.Message) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if o, ok := u.scroll(resp.AID, off, total); ok {
+		if o, ok := u.scroll(resp.Key, off, total); ok {
 			off = o
 			continue
 		}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			return view.Back, nil
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 			if m.Default != "" {
 				return m.Default, nil
 			}
 			return view.Back, nil
 		}
-		if id := pfAction(m.Actions, resp.AID); id != "" {
+		if id := pfAction(m.Actions, resp.Key); id != "" {
 			return id, nil
 		}
 	}
 }
 
 // messageScreen: a message's headers and a window of its body from off
-func (u *ui) messageScreen(m *view.Message, keys, msg string, off int) (go3270.Screen, int) {
+func (u *ui) messageScreen(m *view.Message, keys, msg string, off int) (ibmterm.Screen, int) {
 	scr := u.frame(m.Where, keys, msg)
 	scr = append(scr,
-		u.text(1, 0, "From:", go3270.Turquoise, false),
-		u.text(1, 6, bbs.Fit(m.From, 24), go3270.Yellow, true),
-		u.text(1, 32, "To:", go3270.Turquoise, false),
-		u.text(1, 36, bbs.Fit(m.To, 24), go3270.Green, false),
-		u.text(2, 0, "Subj:", go3270.Turquoise, false),
-		u.text(2, 6, m.Subject, go3270.White, true),
-		u.text(3, 0, "Date:", go3270.Turquoise, false),
-		u.text(3, 6, m.Date.Format("2006-01-02 15:04"), go3270.Green, false),
-		u.text(4, 0, u.rule(u.cols-2), go3270.Blue, false))
+		u.text(1, 0, "From:", ibmterm.Turquoise, false),
+		u.text(1, 6, bbs.Fit(m.From, 24), ibmterm.Yellow, true),
+		u.text(1, 32, "To:", ibmterm.Turquoise, false),
+		u.text(1, 36, bbs.Fit(m.To, 24), ibmterm.Green, false),
+		u.text(2, 0, "Subj:", ibmterm.Turquoise, false),
+		u.text(2, 6, m.Subject, ibmterm.White, true),
+		u.text(3, 0, "Date:", ibmterm.Turquoise, false),
+		u.text(3, 6, m.Date.Format("2006-01-02 15:04"), ibmterm.Green, false),
+		u.text(4, 0, u.rule(u.cols-2), ibmterm.Blue, false))
 	// the body as written: lines of up to 79, the width of the text editor
 	width := min(u.cols-1, bbs.MaxLineLen)
 	lines := bbs.Wrap(m.Body, width)
@@ -417,7 +417,7 @@ func (u *ui) messageScreen(m *view.Message, keys, msg string, off int) (go3270.S
 		if lines[off+i] == pictureRow {
 			continue
 		}
-		scr = append(scr, u.text(5+i, 0, bbs.Clean(lines[off+i], width), go3270.Green, false))
+		scr = append(scr, u.text(5+i, 0, bbs.Clean(lines[off+i], width), ibmterm.Green, false))
 	}
 	return scr, len(lines)
 }
@@ -427,15 +427,15 @@ const pictureRow = "\x00picture"
 
 // field is a field to type in at row, col, width wide: past the end of the
 // row it goes on in the rows below.  The row after it.
-func (u *ui) field(row, col, width int, name string, hidden bool) ([]go3270.Field, int) {
+func (u *ui) field(row, col, width int, name string, hidden bool) ([]ibmterm.Field, int) {
 	if col+1+width <= u.cols-1 {
 		return u.input(row, col, width, name, hidden), row + 1
 	}
 	width = min(width, 4*u.cols-col-2)
 	end := row*u.cols + col + 1 + width
-	return []go3270.Field{
+	return []ibmterm.Field{
 		{Row: row, Col: col, Write: true, Name: name, Hidden: hidden,
-			Color: go3270.Green, Highlighting: go3270.Underscore},
+			Color: ibmterm.Green, Highlighting: ibmterm.Underscore},
 		{Row: end / u.cols, Col: end % u.cols, Autoskip: true},
 	}, end/u.cols + 1
 }
@@ -456,7 +456,7 @@ func (u *ui) Form(f *view.Form) (map[string]string, bool, error) {
 	var back []int // the pages before's first fields
 	msg := ""
 	for {
-		var body, inputs go3270.Screen
+		var body, inputs ibmterm.Screen
 		row := 2
 		for _, l := range f.Intro {
 			fs, n := u.viewLine(row, l)
@@ -475,7 +475,7 @@ func (u *ui) Form(f *view.Form) (map[string]string, bool, error) {
 				row = u.rows - 4 // a page has a field at least, over the intro if need be
 			}
 			fd := f.Fields[end]
-			body = append(body, u.text(row, 2, fmt.Sprintf("%-16s ===>", bbs.Trunc(fd.Label, 16)), go3270.Turquoise, false))
+			body = append(body, u.text(row, 2, fmt.Sprintf("%-16s ===>", bbs.Trunc(fd.Label, 16)), ibmterm.Turquoise, false))
 			fs, next := u.field(row, 24, fd.Width, fd.Name, fd.Secret) // the label ends at 23
 			inputs = append(inputs, fs...)
 			row = next
@@ -495,22 +495,22 @@ func (u *ui) Form(f *view.Form) (map[string]string, bool, error) {
 		for _, fd := range f.Fields[start:end] {
 			vals[fd.Name] = strings.Trim(v[fd.Name], "\x00")
 		}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			return nil, false, nil
-		case go3270.AIDPF7:
+		case ibmterm.KeyF7:
 			if len(back) == 0 {
 				msg = "That is the first page."
 				continue
 			}
 			start, back = back[len(back)-1], back[:len(back)-1]
-		case go3270.AIDPF8:
+		case ibmterm.KeyF8:
 			if end >= len(f.Fields) {
 				msg = "That is the last page."
 				continue
 			}
 			back, start = append(back, start), end
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 			out := map[string]string{}
 			for _, fd := range f.Fields {
 				if fd.Secret {
@@ -558,10 +558,10 @@ func (u *ui) Panel(p *view.Panel) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if resp.AID == go3270.AIDPF3 {
+	if resp.Key == ibmterm.KeyF3 {
 		return view.Back, nil
 	}
-	return pfAction(p.Actions, resp.AID), nil
+	return pfAction(p.Actions, resp.Key), nil
 }
 
 // Edit is the editor for the draft, its quote for the body when it has none;
@@ -607,20 +607,20 @@ func (u *ui) Confirm(question string, def bool) (bool, error) {
 	}
 	msg := ""
 	for {
-		scr := go3270.Screen{}
+		scr := ibmterm.Screen{}
 		scr = append(scr, u.input(row, col, 1, "yn", false)...)
 		scr = append(scr, u.frame("", "Enter=Answer  PF3=No", msg)...)
 		for i, l := range lines {
-			scr = append(scr, u.text(4+i, 2, l, go3270.White, true))
+			scr = append(scr, u.text(4+i, 2, l, ibmterm.White, true))
 		}
 		resp, v, err := u.show(scr, map[string]string{"yn": yn})
 		if err != nil {
 			return false, err
 		}
-		if resp.AID == go3270.AIDPF3 {
+		if resp.Key == ibmterm.KeyF3 {
 			return false, nil
 		}
-		if resp.AID != go3270.AIDEnter {
+		if resp.Key != ibmterm.KeyEnter {
 			continue
 		}
 		switch strings.ToUpper(strings.TrimSpace(v["yn"])) {
@@ -639,12 +639,12 @@ func (u *ui) Confirm(question string, def bool) (bool, error) {
 // Enter.
 func (u *ui) Show(title string, lines []view.Line) error {
 	var out []string
-	var colors []go3270.Color
+	var colors []ibmterm.Color
 	for _, l := range lines {
 		if l.Bar >= 0 {
 			out = append(out, fmt.Sprintf("  %s %5s %s", bbs.Fit(l.Label, 20), l.Text,
 				u.bar(int(l.Bar*1000+0.5), 1000, u.cols-32)))
-			colors = append(colors, go3270.Turquoise)
+			colors = append(colors, ibmterm.Turquoise)
 			continue
 		}
 		for _, w := range wrapped(l, u.cols-2) {

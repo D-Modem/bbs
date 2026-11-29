@@ -126,7 +126,7 @@ There may be any number of these, each with its own NAME.
 
 | key | default | live | what it does |
 |---|---|---|---|
-| `type` | `telnet` |  | a telnet server; with tn3270 = yes (the default), a client that says it is a 3270 (IBM-3278-2-E, IBM-DYNAMIC) gets the 3270 screens raw the caller's bytes as they come, no protocol: app_dmodem's mode = tcp, dmodem-login tcp/unix items rlogin RFC 1282, as dmodem-login's rlogin items speak it ssh SSH: passwords or users' keys (host_keys, legacy) Examples: `telnet`, `raw`, `ssh`, `rlogin`. |
+| `type` | `telnet` |  | a telnet server; with tn3270 = yes (the default), a client that says it is a 3270 (IBM-3278-2-E, IBM-DYNAMIC) gets the 3270 screens; with tn5250 = yes (the default), a client that says it is a 5250 (IBM-3179-2, IBM-3477-FC) gets the same screens in 5250 form, 24x80 or 27x132 raw the caller's bytes as they come, no protocol: app_dmodem's mode = tcp, dmodem-login tcp/unix items rlogin RFC 1282, as dmodem-login's rlogin items speak it ssh SSH: passwords or users' keys (host_keys, legacy) Examples: `telnet`, `raw`, `ssh`, `rlogin`. |
 | `address` | `host:port` |  | or a unix socket's path (/run/bbs/bbs.sock) Examples: `:2300`, `:992`, `127.0.0.1:2323`, `:2324`, `:2222`, `127.0.0.1:2513`, `/run/bbs/menu.sock`, `/run/bbs/handoff.sock`. |
 | `via` | `...` |  | how its callers came, in who's online (telnet, modem, rlogin by type) |
 | `ansi` | `auto` |  | the terminal's ANSI color: auto asks the terminal (or believes its terminal type), yes, no. |
@@ -146,6 +146,7 @@ There may be any number of these, each with its own NAME.
 | `frontend` | `bbs` |  | what callers get: the BBS, or compuserve: the CompuServe Information Service (telnet and raw listeners; no 3270). See the wiki's CompuServe. Or marvel: The Microsoft Network, for the MSN client of Windows 95 dialing in (telnet and raw). See the wiki's MSN-Classic. Examples: `compuserve`. |
 | `connect` | `9600` |  | compuserve: the CONNECT line before Host Name: (telnet: 9600; raw: none, the modem says its own) |
 | `tn3270` |  |  | yes: 3270 terminals (c3270, x3270, a mainframe's) may come in by this telnet listener and get full screens. Examples: `yes`. |
+| `tn5250` |  |  | yes: 5250 terminals (tn5250, tn5250j, IBM i Access Client Solutions) may come in by this telnet listener and get full screens. Examples: `yes`. |
 | `tls_cert` |  |  | The certificate (PEM) for telnet over TLS (port 992); acme for the [acme] certificate. None: plain telnet. Examples: `/etc/bbs/cert.pem`. |
 | `tls_key` |  |  | The certificate's private key (PEM); not needed with acme. Examples: `/etc/bbs/key.pem`. |
 | `host_keys` |  |  | SSH listeners: the host key files, by spaces (default: made beside the database the first time). Examples: `/etc/bbs/ssh_host_ed25519_key /etc/bbs/ssh_host_rsa_key`. |

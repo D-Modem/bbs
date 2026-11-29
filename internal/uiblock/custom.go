@@ -1,24 +1,28 @@
-package ui3270
+package uiblock
 
 import (
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
 
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/screens"
 )
 
-var colors = map[string]go3270.Color{
-	"": go3270.DefaultColor, "blue": go3270.Blue, "red": go3270.Red, "pink": go3270.Pink,
-	"green": go3270.Green, "turquoise": go3270.Turquoise, "yellow": go3270.Yellow, "white": go3270.White,
+var colors = map[string]ibmterm.Color{
+	"": ibmterm.DefaultColor, "blue": ibmterm.Blue, "red": ibmterm.Red, "pink": ibmterm.Pink,
+	"green": ibmterm.Green, "turquoise": ibmterm.Turquoise, "yellow": ibmterm.Yellow, "white": ibmterm.White,
 }
 
 // screenPages is the sysop's display file of that name for a 3270, as
 // pages of lines (split at @CLS@ and @PAUSE@, {clear} and {pause}, and
 // where a page is full), their tags as marks for lineFields.
 func (u *ui) screenPages(name string, per int) ([][]string, *screens.Screen, bool) {
-	sc, ok := u.b.Screens.Find(name, screens.TN3270)
+	kind := screens.TN3270
+	if u.dev.Kind() == ibmterm.Kind5250 {
+		kind = screens.TN5250 // NAME.5250, else NAME.3270
+	}
+	sc, ok := u.b.Screens.Find(name, kind)
 	if !ok {
 		return nil, nil, false
 	}
@@ -77,18 +81,18 @@ func (u *ui) screenPages(name string, per int) ([][]string, *screens.Screen, boo
 // lineFields draws a display file's line at row in its colors (each
 // change of color takes a column, as 3270 attributes do): a .3270's, or a
 // text file's in green where its tags give none.
-func (u *ui) lineFields(sc *screens.Screen, row int, line string) go3270.Screen {
-	plain := go3270.DefaultColor
+func (u *ui) lineFields(sc *screens.Screen, row int, line string) ibmterm.Screen {
+	plain := ibmterm.DefaultColor
 	if sc.Format != screens.Color {
-		plain = go3270.Green
+		plain = ibmterm.Green
 	}
 	return u.spanFields(row, 1, u.cols-1, line, plain)
 }
 
 // spanFields draws a marked line (screens.Spans) at row from col to
 // before end, in plain where its tags give no color.
-func (u *ui) spanFields(row, col, end int, line string, plain go3270.Color) go3270.Screen {
-	var out go3270.Screen
+func (u *ui) spanFields(row, col, end int, line string, plain ibmterm.Color) ibmterm.Screen {
+	var out ibmterm.Screen
 	for _, sp := range screens.Spans(line) {
 		if col >= end {
 			break
@@ -127,7 +131,7 @@ func (u *ui) screen(name string) (bool, error) {
 		if err != nil {
 			return true, err
 		}
-		if resp.AID == go3270.AIDPF3 {
+		if resp.Key == ibmterm.KeyF3 {
 			break
 		}
 	}

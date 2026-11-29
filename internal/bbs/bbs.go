@@ -1,6 +1,6 @@
 // Package bbs is the BBS itself, whatever the terminal: the settings, the
 // nodes (callers online), logins and new users.  The text and 3270 front
-// ends (textui, ui3270) call into it.
+// ends (textui, uiblock) call into it.
 package bbs
 
 import (

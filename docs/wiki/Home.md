@@ -1,13 +1,15 @@
 <img src="https://raw.githubusercontent.com/D-Modem/bbs/main/.github/banner.png" alt="D-Modem/bbs: A bulletin board for every caller" width="100%">
 
-bbs is a bulletin board system in Go for telnet, SSH, TN3270 and modem
-callers. It is part of the [D-Modem suite](https://github.com/D-Modem/D-Modem).
+bbs is a bulletin board system in Go for telnet, SSH, TN3270, TN5250 and
+modem callers. It is part of the [D-Modem suite](https://github.com/D-Modem/D-Modem).
 This is its documentation: how to configure it, how to run it, and how to
 use all its functions.
 
 One telnet port serves all types of terminal. A TN3270 client (x3270,
-c3270, wc3270, Vista, PCOMM) gets full 3270 screens with PF keys, through
-[go3270](https://github.com/D-Modem/go3270). All other clients get a text
+c3270, wc3270, Vista, PCOMM) gets full 3270 screens with PF keys. A TN5250
+client (tn5250, tn5250j, IBM i Access Client Solutions) gets the same
+screens with F keys, at 80 x 24 or 132 x 27. Both go through
+[go-ibmterm](https://github.com/D-Modem/go-ibmterm). All other clients get a text
 BBS, with ANSI colour if the terminal has it. Modem callers connect
 through the D-Modem suite: through [app_dmodem](https://github.com/D-Modem/D-Modem)
 directly from Asterisk, or through [dmodem-login](https://github.com/D-Modem/login)
@@ -67,6 +69,7 @@ settings. The build makes it from `bbs.conf.sample`.
 
 - [TN3270](TN3270) screens with PF keys, and 3270 graphics if the
   emulator has them.
+- [TN5250](TN5250) screens with F keys, at 80 x 24 or 132 x 27.
 - [SSH](SSH), with passwords or keys.
 - [Commodore 64s in PETSCII and RIPscrip terminals](PETSCII-and-RIP).
 - [VT terminals](Terminal-Identification), with DEC line drawing, monochrome
@@ -116,7 +119,7 @@ settings. The build makes it from `bbs.conf.sample`.
 
 | Page | What it covers |
 |---|---|
-| [Building](Building) | Go, the go3270 fork, `make` |
+| [Building](Building) | Go, go-ibmterm, `make` |
 | [Running](Running) | the first start, systemd, the BBS as its own user |
 | [Administration](Administration) | the `bbs` command: users, areas, files, mail exchange |
 | [Sysop tools](Sysop-Tools) | the menu of the sysop inside the BBS, and scheduled events |
@@ -130,6 +133,7 @@ settings. The build makes it from `bbs.conf.sample`.
 | [SSH](SSH) | the SSH listener, keys, host keys |
 | [Modem callers](Modem-Callers) | app_dmodem and dmodem-login, and the locations of callers |
 | [TN3270](TN3270) | 3270 terminals, PF keys, 3270 graphics |
+| [TN5250](TN5250) | 5250 terminals, screen sizes, F keys |
 | [Sixel graphics](Sixel-Graphics) | the logo and pictures on sixel terminals |
 | [PETSCII and RIP](PETSCII-and-RIP) | Commodore 64s and 128s; RIPscrip graphics and buttons |
 | [Terminal identification](Terminal-Identification) | how the BBS recognises VT terminals: DEC graphics, monochrome, VT52 |

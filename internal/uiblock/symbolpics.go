@@ -1,4 +1,4 @@
-package ui3270
+package uiblock
 
 // Pictures in programmed symbols: the picture cut into character cells,
 // each a symbol loaded into the terminal's symbol sets before the screen.
@@ -21,16 +21,17 @@ import (
 	"math"
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
+	"github.com/D-Modem/go-ibmterm/tn3270"
 )
 
 // pictureSets are the symbol sets pictures can be loaded into: the
 // loadable ones (after the logon screen the logo's set is free).
-func (u *ui) pictureSets() []go3270.SymbolSet {
+func (u *ui) pictureSets() []tn3270.SymbolSet {
 	if _, _, _, _, ok := symbolCell(u.dev); !ok {
 		return nil
 	}
-	var out []go3270.SymbolSet
+	var out []tn3270.SymbolSet
 	for _, s := range u.dev.SymbolSets().LoadableSets() {
 		if !s.DBCS {
 			out = append(out, s)
@@ -58,13 +59,13 @@ func (u *ui) colorSets() bool {
 type symCell struct {
 	set   int
 	code  byte
-	color go3270.Color
+	color ibmterm.Color
 }
 
 // symbolPicture lays img out in programmed symbols from row, col in at
 // most rows rows and cols columns: the fields, the rows taken, and the
 // Load PS structured fields to send before the screen.
-func (u *ui) symbolPicture(img image.Image, row, col, rows, cols int) (go3270.Screen, int, [][]byte, error) {
+func (u *ui) symbolPicture(img image.Image, row, col, rows, cols int) (ibmterm.Screen, int, [][]byte, error) {
 	var grid [][]symCell
 	var loads [][]byte
 	var err error
@@ -82,14 +83,14 @@ func (u *ui) symbolPicture(img image.Image, row, col, rows, cols int) (go3270.Sc
 // symbolFields is a symbol picture's fields: a row's runs of a set and a
 // color, each a Set Attribute of both (a blank cell goes in any run), and
 // the attributes set back after it.
-func symbolFields(grid [][]symCell, row, col int) go3270.Screen {
-	var scr go3270.Screen
+func symbolFields(grid [][]symCell, row, col int) ibmterm.Screen {
+	var scr ibmterm.Screen
 	for r, cells := range grid {
 		var run []byte
-		runAt, runSet, runColor := 0, -1, go3270.DefaultColor
+		runAt, runSet, runColor := 0, -1, ibmterm.DefaultColor
 		flush := func() {
 			if len(run) > 0 {
-				scr = append(scr, go3270.Field{Row: row + r, Col: col + runAt, AttributeOnly: true,
+				scr = append(scr, ibmterm.Field{Row: row + r, Col: col + runAt, AttributeOnly: true,
 					Color: runColor, CharSet: byte(pictureLCID + max(runSet, 0)), Raw: run})
 			}
 			run = nil
@@ -136,8 +137,8 @@ func canvasOf(img image.Image, w, h, cw, ch int) *image.RGBA {
 
 // shape is the cell at r, c of a grid of pels as a symbol: its pels for
 // which on is true.
-func shape(r, c, cw, ch int, on func(x, y int) bool) (go3270.Symbol, bool) {
-	s := make(go3270.Symbol, ch)
+func shape(r, c, cw, ch int, on func(x, y int) bool) (tn3270.Symbol, bool) {
+	s := make(tn3270.Symbol, ch)
 	blank := true
 	for y := 0; y < ch; y++ {
 		var b strings.Builder
@@ -172,7 +173,7 @@ func (u *ui) monoSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byte
 	colors, on := ditherCells(canvas, cw, ch)
 	cx, cy := len(colors[0]), len(colors)
 	seen := map[string]symCell{}
-	var symbols [][]go3270.Symbol
+	var symbols [][]tn3270.Symbol
 	grid := make([][]symCell, cy)
 	for r := range grid {
 		grid[r] = make([]symCell, cx)
@@ -199,7 +200,7 @@ func (u *ui) monoSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byte
 	}
 	var loads [][]byte
 	for i, ss := range symbols {
-		sf, err := go3270.LoadPS{RWS: sets[i].RWS, LCID: byte(pictureLCID + i), First: 0x41, Clear: true,
+		sf, err := tn3270.LoadPS{RWS: sets[i].RWS, LCID: byte(pictureLCID + i), First: 0x41, Clear: true,
 			Format: format, Width: cw, Height: ch, Extended: ext, Symbols: ss}.StructuredField()
 		if err != nil {
 			return nil, nil, err
@@ -216,7 +217,7 @@ func (u *ui) monoSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byte
 // planes' colors added).
 func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byte, error) {
 	cw, ch, format, ext, _ := symbolCell(u.dev)
-	var triples, singles []go3270.SymbolSet
+	var triples, singles []tn3270.SymbolSet
 	for _, s := range u.pictureSets() {
 		if s.Triple {
 			triples = append(triples, s)
@@ -231,7 +232,7 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 		blank  bool
 		color  int // 1 to 7, for a cell of one color
 		key    string
-		planes [3]go3270.Symbol // blue, red, green
+		planes [3]tn3270.Symbol // blue, red, green
 	}
 	var kinds [][]cellKind
 	var cx, cy int
@@ -263,7 +264,7 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 					for kd.color = 1; used != 1<<kd.color; kd.color++ {
 					}
 					s, _ := shape(r, c, cw, ch, func(x, y int) bool { return pels[y][x] != 0 })
-					kd.planes = [3]go3270.Symbol{s}
+					kd.planes = [3]tn3270.Symbol{s}
 					kd.key = strings.Join(s, "/")
 					ones[kd.key] = true
 				default:
@@ -282,21 +283,21 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 	}
 
 	// the sets loaded: the triple-plane ones, then the single-plane ones
-	sets := append(append([]go3270.SymbolSet{}, triples...), singles...)
+	sets := append(append([]tn3270.SymbolSet{}, triples...), singles...)
 	type slot struct {
 		set  int
 		code byte
 	}
-	var tripleSyms [][3][]go3270.Symbol // a set's planes
-	var singleSyms [][]go3270.Symbol
-	add3 := func(planes [3]go3270.Symbol) slot {
+	var tripleSyms [][3][]tn3270.Symbol // a set's planes
+	var singleSyms [][]tn3270.Symbol
+	add3 := func(planes [3]tn3270.Symbol) slot {
 		n := 0
 		for _, t := range tripleSyms {
 			n += len(t[0])
 		}
 		s := slot{set: n / symbolsASet, code: byte(0x41 + n%symbolsASet)}
 		if s.set >= len(tripleSyms) {
-			tripleSyms = append(tripleSyms, [3][]go3270.Symbol{})
+			tripleSyms = append(tripleSyms, [3][]tn3270.Symbol{})
 		}
 		for i := range planes {
 			tripleSyms[s.set][i] = append(tripleSyms[s.set][i], planes[i])
@@ -323,7 +324,7 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 				grid[r][c] = symCell{set: -1, code: 0x40}
 			case kd.color == 0:
 				s := multiSlot[kd.key]
-				grid[r][c] = symCell{set: s.set, code: s.code, color: go3270.White} // neutral: the planes' colors
+				grid[r][c] = symCell{set: s.set, code: s.code, color: ibmterm.White} // neutral: the planes' colors
 			default:
 				s, ok := oneSlot[kd.key]
 				if !ok {
@@ -339,8 +340,8 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 						singleSyms[n/symbolsASet] = append(singleSyms[n/symbolsASet], kd.planes[0])
 					} else {
 						// in a triple-plane set: the shape in its color's planes
-						var planes [3]go3270.Symbol
-						blank := make(go3270.Symbol, ch)
+						var planes [3]tn3270.Symbol
+						blank := make(tn3270.Symbol, ch)
 						for y := range blank {
 							blank[y] = strings.Repeat(".", cw)
 						}
@@ -354,9 +355,9 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 					}
 					oneSlot[kd.key] = s
 				}
-				clr := go3270.White // neutral, in a triple-plane set: its planes
+				clr := ibmterm.White // neutral, in a triple-plane set: its planes
 				if s.set >= len(triples) {
-					clr = go3270.Color(0xf0 + kd.color)
+					clr = ibmterm.Color(0xf0 + kd.color)
 				}
 				grid[r][c] = symCell{set: s.set, code: s.code, color: clr}
 			}
@@ -365,8 +366,8 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 
 	var loads [][]byte
 	for i, t := range tripleSyms {
-		for p, plane := range []byte{go3270.PlaneBlue, go3270.PlaneRed, go3270.PlaneGreen} {
-			sf, err := go3270.LoadPS{RWS: sets[i].RWS, LCID: byte(pictureLCID + i), First: 0x41, Clear: p == 0,
+		for p, plane := range []byte{tn3270.PlaneBlue, tn3270.PlaneRed, tn3270.PlaneGreen} {
+			sf, err := tn3270.LoadPS{RWS: sets[i].RWS, LCID: byte(pictureLCID + i), First: 0x41, Clear: p == 0,
 				Format: format, Width: cw, Height: ch, Extended: ext, Plane: plane, Symbols: t[p]}.StructuredField()
 			if err != nil {
 				return nil, nil, err
@@ -376,7 +377,7 @@ func (u *ui) colorSymbols(img image.Image, rows, cols int) ([][]symCell, [][]byt
 	}
 	for i, ss := range singleSyms {
 		set := len(triples) + i
-		sf, err := go3270.LoadPS{RWS: sets[set].RWS, LCID: byte(pictureLCID + set), First: 0x41, Clear: true,
+		sf, err := tn3270.LoadPS{RWS: sets[set].RWS, LCID: byte(pictureLCID + set), First: 0x41, Clear: true,
 			Format: format, Width: cw, Height: ch, Extended: ext, Symbols: ss}.StructuredField()
 		if err != nil {
 			return nil, nil, err
@@ -437,14 +438,14 @@ func ditherPels(img *image.RGBA) [][]uint8 {
 // that, with black, comes nearest its pels), then diffuses img's error
 // (Floyd-Steinberg) with each pel either black or its cell's color: the
 // cells' colors and the pels on.
-func ditherCells(img *image.RGBA, cw, ch int) ([][]go3270.Color, [][]bool) {
+func ditherCells(img *image.RGBA, cw, ch int) ([][]ibmterm.Color, [][]bool) {
 	black := color.RGBA{0, 0, 0, 255}
 	W, H := img.Bounds().Dx(), img.Bounds().Dy()
 	cx, cy := W/cw, H/ch
-	colors := make([][]go3270.Color, cy)
+	colors := make([][]ibmterm.Color, cy)
 	rgb := make([][]color.RGBA, cy)
 	for r := 0; r < cy; r++ {
-		colors[r] = make([]go3270.Color, cx)
+		colors[r] = make([]ibmterm.Color, cx)
 		rgb[r] = make([]color.RGBA, cx)
 		for c := 0; c < cx; c++ {
 			best, bestD := 0, math.MaxInt

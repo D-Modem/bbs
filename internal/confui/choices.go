@@ -616,7 +616,7 @@ func (e *Editor) screenOffer() offer {
 	for _, d := range ents {
 		n := d.Name()
 		switch ext := filepath.Ext(n); ext {
-		case ".ans", ".asc", ".txt", ".rip", ".3270", ".seq":
+		case ".ans", ".asc", ".txt", ".rip", ".3270", ".5250", ".seq":
 			o.add(strings.TrimSuffix(n, ext), "")
 		}
 	}

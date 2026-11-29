@@ -26,13 +26,18 @@ var ErrLogoff = errors.New("logged off")
 const (
 	Text   = "text"
 	TN3270 = "3270"
+	TN5250 = "5250"
 )
+
+// BlockMode tells if the front end kind is a block-mode terminal: a 3270
+// or a 5250.
+func BlockMode(kind string) bool { return kind == TN3270 || kind == TN5250 }
 
 // Frontend is a front end: its drawing of the screens, and what only it
 // does.
 type Frontend interface {
 	view.UI
-	// Kind is Text or TN3270.
+	// Kind is Text, TN3270 or TN5250.
 	Kind() string
 	// ShowScreen shows the sysop's display file of that name, if there is
 	// one for this terminal; wait: the caller reads it before going on.
@@ -105,7 +110,7 @@ func Run(b *bbs.BBS, n *bbs.Node, ui Frontend) error {
 	if s.since.IsZero() {
 		s.since = time.Now().AddDate(0, 0, -30)
 	}
-	shown, err := ui.ShowScreen("welcome", ui.Kind() == TN3270)
+	shown, err := ui.ShowScreen("welcome", BlockMode(ui.Kind()))
 	if err != nil {
 		return err
 	}
@@ -187,7 +192,7 @@ func (s *Session) runScript(name string) error {
 
 // doors: the list of doors, and into one
 func (s *Session) doors() error {
-	if s.UI.Kind() == TN3270 {
+	if BlockMode(s.UI.Kind()) {
 		s.UI.Say(view.Plain, "Doors are for text terminals (telnet, modem).")
 		return nil
 	}

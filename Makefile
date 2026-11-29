@@ -1,6 +1,6 @@
 PREFIX ?= /usr/local
 GO ?= go
-# go3270 is the suite's fork, github.com/D-Modem/go3270 (go.mod): fetch it
+# go-ibmterm is the suite's, github.com/D-Modem/go-ibmterm (go.mod): fetch it
 # from GitHub directly, not through the public proxy and checksum database
 export GOPRIVATE ?= github.com/D-Modem/*
 

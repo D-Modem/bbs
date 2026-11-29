@@ -1,10 +1,10 @@
-package ui3270
+package uiblock
 
 import (
 	"strconv"
 	"strings"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
 
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/view"
@@ -44,7 +44,7 @@ func (u *ui) Sheet(sh *view.Sheet) (view.SheetResult, error) {
 		if len(sh.Note) > 0 {
 			crumbs = sh.Note[0].Text
 		}
-		scr = append(scr, u.text(1, 1, crumbs, go3270.Blue, false))
+		scr = append(scr, u.text(1, 1, crumbs, ibmterm.Blue, false))
 		vals := map[string]string{}
 		long := map[int]bool{} // text entries too long for their field: chosen, they get a form
 		for r := 0; r < per && top+r < len(sh.Entries); r++ {
@@ -53,12 +53,12 @@ func (u *ui) Sheet(sh *view.Sheet) (view.SheetResult, error) {
 			row := 2 + r
 			id := strconv.Itoa(i)
 			if e.Kind == view.EntryHeading {
-				scr = append(scr, u.text(row, 1, e.Label, go3270.Turquoise, true))
+				scr = append(scr, u.text(row, 1, e.Label, ibmterm.Turquoise, true))
 				continue
 			}
-			color := go3270.Green
+			color := ibmterm.Green
 			if e.Changed {
-				color = go3270.Yellow
+				color = ibmterm.Yellow
 			}
 			mark := " "
 			if e.Changed {
@@ -72,44 +72,44 @@ func (u *ui) Sheet(sh *view.Sheet) (view.SheetResult, error) {
 			vcol := 2 + 1 + lw + 1
 			vw := u.cols - vcol - 3 - nw
 			if e.Note != "" {
-				scr = append(scr, u.text(row, u.cols-nw-2, e.Note, go3270.Blue, false))
+				scr = append(scr, u.text(row, u.cols-nw-2, e.Note, ibmterm.Blue, false))
 			}
 			switch {
 			case e.Disabled || e.Kind == view.EntryInfo:
-				scr = append(scr, u.text(row, vcol, e.Shown(), go3270.Blue, false))
+				scr = append(scr, u.text(row, vcol, e.Shown(), ibmterm.Blue, false))
 			case e.Kind == view.EntryMenu || e.Kind == view.EntryAction:
-				scr = append(scr, go3270.Field{Row: row, Col: 0, Write: true, Name: "s" + id,
-					Color: go3270.Green, Highlighting: go3270.Underscore})
-				scr = append(scr, go3270.Field{Row: row, Col: 2, Autoskip: true})
+				scr = append(scr, ibmterm.Field{Row: row, Col: 0, Write: true, Name: "s" + id,
+					Color: ibmterm.Green, Highlighting: ibmterm.Underscore})
+				scr = append(scr, ibmterm.Field{Row: row, Col: 2, Autoskip: true})
 			case e.Kind == view.EntryText && len([]rune(e.Value)) > vw:
 				long[i] = true
-				scr = append(scr, go3270.Field{Row: row, Col: 0, Write: true, Name: "s" + id,
-					Color: go3270.Green, Highlighting: go3270.Underscore})
-				scr = append(scr, go3270.Field{Row: row, Col: 2, Autoskip: true})
-				scr = append(scr, u.text(row, vcol, bbs.Trunc(e.Value, vw-4)+" ...", go3270.White, false))
+				scr = append(scr, ibmterm.Field{Row: row, Col: 0, Write: true, Name: "s" + id,
+					Color: ibmterm.Green, Highlighting: ibmterm.Underscore})
+				scr = append(scr, ibmterm.Field{Row: row, Col: 2, Autoskip: true})
+				scr = append(scr, u.text(row, vcol, bbs.Trunc(e.Value, vw-4)+" ...", ibmterm.White, false))
 			default:
 				if e.Listed() {
 					// S by it: its choices to pick from (or type over the value)
-					scr = append(scr, go3270.Field{Row: row, Col: 0, Write: true, Name: "s" + id,
-						Color: go3270.Green, Highlighting: go3270.Underscore})
-					scr = append(scr, go3270.Field{Row: row, Col: 2, Autoskip: true})
+					scr = append(scr, ibmterm.Field{Row: row, Col: 0, Write: true, Name: "s" + id,
+						Color: ibmterm.Green, Highlighting: ibmterm.Underscore})
+					scr = append(scr, ibmterm.Field{Row: row, Col: 2, Autoskip: true})
 				}
-				scr = append(scr, go3270.Field{Row: row, Col: vcol, Write: true, Name: "v" + id,
-					Hidden: e.Secret, Color: go3270.Turquoise, Highlighting: go3270.Underscore})
+				scr = append(scr, ibmterm.Field{Row: row, Col: vcol, Write: true, Name: "v" + id,
+					Hidden: e.Secret, Color: ibmterm.Turquoise, Highlighting: ibmterm.Underscore})
 				if !e.Secret {
 					vals["v"+id] = e.Value
 				}
-				scr = append(scr, go3270.Field{Row: row, Col: vcol + 1 + vw, Autoskip: true})
+				scr = append(scr, ibmterm.Field{Row: row, Col: vcol + 1 + vw, Autoskip: true})
 			}
 		}
 		resp, v, err := u.show(scr, vals)
 		if err != nil {
 			return view.SheetResult{}, err
 		}
-		switch resp.AID {
-		case go3270.AIDPF3:
+		switch resp.Key {
+		case ibmterm.KeyF3:
 			return view.SheetResult{Action: view.Back, Entry: top}, nil
-		case go3270.AIDPF1:
+		case ibmterm.KeyF1:
 			// the help of the entry the cursor is on
 			i := top + resp.Row - 2
 			if resp.Row >= 2 && i < len(sh.Entries) && i >= top {
@@ -117,24 +117,24 @@ func (u *ui) Sheet(sh *view.Sheet) (view.SheetResult, error) {
 			}
 			msg = "Put the cursor on a line for its help."
 			continue
-		case go3270.AIDPF9:
+		case ibmterm.KeyF9:
 			return view.SheetResult{Action: view.SheetQuit, Entry: top}, nil
-		case go3270.AIDPF10:
+		case ibmterm.KeyF10:
 			return view.SheetResult{Action: view.SheetSave, Entry: top}, nil
-		case go3270.AIDPF7:
+		case ibmterm.KeyF7:
 			if top == 0 {
 				msg = "That is the top."
 			}
 			top = max(0, top-per)
 			continue
-		case go3270.AIDPF8:
+		case ibmterm.KeyF8:
 			if top+per >= len(sh.Entries) {
 				msg = "That is the end."
 				continue
 			}
 			top += per
 			continue
-		case go3270.AIDEnter:
+		case ibmterm.KeyEnter:
 			for r := 0; r < per && top+r < len(sh.Entries); r++ {
 				i := top + r
 				if strings.TrimSpace(strings.Trim(v["s"+strconv.Itoa(i)], "\x00")) == "" {
@@ -188,7 +188,7 @@ func (u *ui) Sheet(sh *view.Sheet) (view.SheetResult, error) {
 			}
 			continue
 		}
-		if id := pfAction(sh.Keys, resp.AID); id != "" {
+		if id := pfAction(sh.Keys, resp.Key); id != "" {
 			return view.SheetResult{Action: id, Entry: top}, nil
 		}
 	}

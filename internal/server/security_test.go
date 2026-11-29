@@ -19,7 +19,7 @@ import (
 
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/guard"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 )
 
 // selfSigned writes a certificate and key for localhost.
@@ -48,7 +48,7 @@ func TestSecurity(t *testing.T) {
 	os.WriteFile(deny, nil, 0644)
 	os.WriteFile(names, []byte("*spam*\n"), 0644)
 	tlsAddr, rawAddr := freeTCP(t), freeTCP(t)
-	e := startFull(t, ui3270.Graphics{}, func(s *bbs.Settings) { s.NewUsers = true },
+	e := startFull(t, uiblock.Graphics{}, func(s *bbs.Settings) { s.NewUsers = true },
 		func(b *bbs.BBS, _ string) {
 			b.Guard = &guard.Guard{DenyFile: deny, NameDenyFile: names, HackLog: hack, Reload: time.Nanosecond}
 		},

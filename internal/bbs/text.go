@@ -80,7 +80,7 @@ func CleanSpaced(s string, max int) string {
 		i += size
 		switch {
 		case r == utf8.RuneError:
-			// invalid UTF-8, or U+FFFD itself (go3270 stops encoding at it)
+			// invalid UTF-8, or U+FFFD itself (go-ibmterm stops encoding at it)
 			r = '?'
 		case r == '\t':
 			r = ' '

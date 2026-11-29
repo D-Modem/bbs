@@ -11,11 +11,12 @@ database drivers are in the binary. SQLite is [modernc.org/sqlite](https://moder
 PostgreSQL is [pgx](https://github.com/jackc/pgx), and MySQL and MariaDB are
 [go-sql-driver](https://github.com/go-sql-driver/mysql).
 
-## go3270
+## go-ibmterm
 
-bbs uses the fork of go3270 from the D-Modem suite,
-[D-Modem/go3270](https://github.com/D-Modem/go3270) (Go module
-`github.com/D-Modem/go3270`). This fork adds 3270 query replies and graphics.
+bbs uses go-ibmterm from the D-Modem suite,
+[D-Modem/go-ibmterm](https://github.com/D-Modem/go-ibmterm) (Go module
+`github.com/D-Modem/go-ibmterm`). It is the next version of the go3270 fork.
+It serves 3270 and 5250 terminals, with 3270 query replies and graphics.
 While that repository is private, Go must get it from GitHub with your
 own credentials:
 

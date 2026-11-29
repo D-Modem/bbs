@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/D-Modem/go3270"
+	"github.com/D-Modem/go-ibmterm"
 
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/files"
 	"github.com/D-Modem/bbs/internal/store"
-	"github.com/D-Modem/bbs/internal/ui3270"
+	"github.com/D-Modem/bbs/internal/uiblock"
 	"github.com/D-Modem/bbs/internal/xfer"
 )
 
@@ -35,18 +35,18 @@ type env struct {
 // temporary directory) and two users, alice and sysop.
 func start(t *testing.T, tweak func(*bbs.Settings), ls ...*Listener) *env {
 	t.Helper()
-	return startGraphics(t, ui3270.Graphics{}, tweak, ls...)
+	return startGraphics(t, uiblock.Graphics{}, tweak, ls...)
 }
 
 // startGraphics is start with 3270 graphics settings.
-func startGraphics(t *testing.T, g ui3270.Graphics, tweak func(*bbs.Settings), ls ...*Listener) *env {
+func startGraphics(t *testing.T, g uiblock.Graphics, tweak func(*bbs.Settings), ls ...*Listener) *env {
 	t.Helper()
 	return startFull(t, g, tweak, nil, ls...)
 }
 
 // startFull is start with graphics settings, and prep to set the BBS up
 // before it answers (dir: the test's directory).
-func startFull(t *testing.T, g ui3270.Graphics, tweak func(*bbs.Settings), prep func(b *bbs.BBS, dir string), ls ...*Listener) *env {
+func startFull(t *testing.T, g uiblock.Graphics, tweak func(*bbs.Settings), prep func(b *bbs.BBS, dir string), ls ...*Listener) *env {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "bbs")
 	if err != nil {
@@ -480,8 +480,8 @@ func TestTN3270(t *testing.T) {
 	}
 	defer c.Close()
 	tc := &tnClient{c: c, ttype: "IBM-3278-2-E"}
-	cp := go3270.Codepage1047()
-	// go3270 clears the screen, then asks what the terminal is: no
+	cp := ibmterm.Codepage1047()
+	// go-ibmterm clears the screen, then asks what the terminal is: no
 	// answer but an empty query reply
 	var screen string
 	for i := 0; i < 5 && !strings.Contains(screen, "Logon"); i++ {
@@ -504,6 +504,41 @@ func TestTN3270(t *testing.T) {
 	nodes := e.b.Nodes()
 	if len(nodes) > 1 {
 		t.Errorf("nodes: %+v", nodes)
+	}
+}
+
+// TestTN5250: a TN5250 client (a 27x132 color 5250) gets the logon screen as
+// one 5250 record with Clear Unit Alternate and F3 key names, and F3 says
+// goodbye.
+func TestTN5250(t *testing.T) {
+	e := start(t, nil, &Listener{Name: "telnet", Kind: "telnet", Address: "telnet.sock",
+		TN3270: true, TN5250: true, ANSI: "auto", UTF8: "auto"})
+	c, err := net.Dial("unix", filepath.Join(e.dir, "telnet.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	tc := &tnClient{c: c, ttype: "IBM-3477-FC"}
+	cp := ibmterm.Codepage037()
+	rec := tc.record(t)
+	if len(rec) < 13 || rec[2] != 0x12 || rec[3] != 0xa0 {
+		t.Fatalf("not a 5250 record: %x", rec)
+	}
+	if !bytes.Equal(rec[10:13], []byte{0x04, 0x20, 0x00}) {
+		t.Errorf("record starts %x, want Clear Unit Alternate", rec[10:13])
+	}
+	screen := cp.Decode(rec[10:])
+	if !strings.Contains(screen, "Logon") || !strings.Contains(screen, "Test BBS") {
+		t.Fatalf("no logon screen: %q", screen)
+	}
+	if !strings.Contains(screen, "F3=Exit") || strings.Contains(screen, "PF3") {
+		t.Errorf("key names: %q", screen)
+	}
+	// F3: cursor at row 1, column 1, AID 0x33
+	tc.c.Write([]byte{0, 13, 0x12, 0xa0, 0, 0, 4, 0, 0, 0, 1, 1, 0x33, iac, eor})
+	bye := cp.Decode(tc.record(t))
+	if !strings.Contains(bye, "Thanks for calling.") {
+		t.Errorf("goodbye screen: %q", bye)
 	}
 }
 
@@ -538,7 +573,7 @@ func queryReply(vector bool) []byte {
 
 // graphicsSession connects a PCOMM-like client and returns the records it
 // gets up to and including the logon screen, and the one after it.
-func graphicsSession(t *testing.T, g ui3270.Graphics, vector bool) (before [][]byte, logon []byte, after []byte, e *env) {
+func graphicsSession(t *testing.T, g uiblock.Graphics, vector bool) (before [][]byte, logon []byte, after []byte, e *env) {
 	e = startGraphics(t, g, nil, &Listener{Name: "telnet", Kind: "telnet", Address: "telnet.sock",
 		TN3270: true, ANSI: "auto", UTF8: "auto"})
 	c, err := net.Dial("unix", filepath.Join(e.dir, "telnet.sock"))
@@ -547,7 +582,7 @@ func graphicsSession(t *testing.T, g ui3270.Graphics, vector bool) (before [][]b
 	}
 	t.Cleanup(func() { c.Close() })
 	tc := &tnClient{c: c, ttype: "IBM-3278-2-E"}
-	cp := go3270.Codepage1047()
+	cp := ibmterm.Codepage1047()
 	for i := 0; i < 10; i++ {
 		rec := tc.record(t)
 		if len(rec) > 3 && rec[0] == 0xf3 && rec[3] == 0x01 { // WSF Read Partition: the query
@@ -572,7 +607,7 @@ func graphicsSession(t *testing.T, g ui3270.Graphics, vector bool) (before [][]b
 // TestProgrammedSymbolsLogo: a 3270 with loadable symbol sets has the
 // logo's symbols loaded before the logon screen, which shows them.
 func TestProgrammedSymbolsLogo(t *testing.T) {
-	before, logon, _, e := graphicsSession(t, ui3270.Graphics{Symbols: true}, false)
+	before, logon, _, e := graphicsSession(t, uiblock.Graphics{Symbols: true}, false)
 	// the logo's symbols are loaded before the logon screen: WSF, Load PS
 	// into the first loadable set (RWS 2) as LCID C1, format 1
 	var lps []byte
@@ -602,7 +637,7 @@ func TestProgrammedSymbolsLogo(t *testing.T) {
 func TestNoSymbolsWithoutSupport(t *testing.T) {
 	// the plain TN3270 client of TestTN3270 says nothing of symbols: none
 	// are loaded even with the setting on
-	e := startGraphics(t, ui3270.Graphics{Symbols: true, Vector: true}, nil,
+	e := startGraphics(t, uiblock.Graphics{Symbols: true, Vector: true}, nil,
 		&Listener{Name: "telnet", Kind: "telnet", Address: "telnet.sock", TN3270: true})
 	c, err := net.Dial("unix", filepath.Join(e.dir, "telnet.sock"))
 	if err != nil {
@@ -610,7 +645,7 @@ func TestNoSymbolsWithoutSupport(t *testing.T) {
 	}
 	defer c.Close()
 	tc := &tnClient{c: c, ttype: "IBM-3278-2-E"}
-	cp := go3270.Codepage1047()
+	cp := ibmterm.Codepage1047()
 	for i := 0; i < 5; i++ {
 		rec := tc.record(t)
 		if len(rec) > 0 && rec[0] == 0xf3 {
@@ -633,7 +668,7 @@ func TestNoSymbolsWithoutSupport(t *testing.T) {
 // TestVectorLogo: a 3270 with vector graphics gets the logo as an Object
 // Picture after the logon screen, not as symbols.
 func TestVectorLogo(t *testing.T) {
-	_, logon, after, _ := graphicsSession(t, ui3270.Graphics{Symbols: true, Vector: true}, true)
+	_, logon, after, _ := graphicsSession(t, uiblock.Graphics{Symbols: true, Vector: true}, true)
 	if bytes.Contains(logon, []byte{0x43, 0xc1}) {
 		t.Error("symbols as well as vector graphics")
 	}
