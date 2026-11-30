@@ -190,6 +190,17 @@ func (cf *File) Unused() []string {
 	return out
 }
 
+// MarkUsed marks every key of the section as used, so that Unused does
+// not list them.
+func (s *Section) MarkUsed() {
+	if s == nil {
+		return
+	}
+	for k := range s.keys {
+		s.used[k] = true
+	}
+}
+
 // Has reports whether key is set.
 func (s *Section) Has(key string) bool {
 	if s == nil {

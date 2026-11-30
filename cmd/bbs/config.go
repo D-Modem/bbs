@@ -150,7 +150,7 @@ func configScreens(path string) {
 		return ob, nil
 	}
 	ed := &confui.Editor{UI: textui.Console(b, n, t), Open: openBBS,
-		Tools: bbs.ConfigTools{Path: path, Check: server.Check,
+		Tools: bbs.ConfigTools{Path: path, Check: server.Check, Known: server.KnownSection,
 			Backup: func() (*backup.Archive, error) {
 				b, err := openBBS()
 				if err != nil {

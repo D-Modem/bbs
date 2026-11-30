@@ -225,6 +225,12 @@ func main() {
 			}
 		}
 	}
+	if cmd != "serve" && cmd != "check" {
+		// serve logs them and check lists them; the others say them here
+		for _, w := range cfg.Warnings {
+			fmt.Fprintln(os.Stderr, "warning:", w)
+		}
+	}
 	switch cmd {
 	case "serve":
 		os.Exit(serve(cfg, *configPath))
@@ -894,7 +900,7 @@ func serve(cfg *server.Config, path string) int {
 			rl.Forum = as.ReconfigureForum
 		}
 		bk := server.NewBackups(cfg, path, b)
-		b.Config = &bbs.ConfigTools{Path: path, Check: server.Check, Reload: rl.Reload, Backup: bk.Run, Backups: bk.List}
+		b.Config = &bbs.ConfigTools{Path: path, Check: server.Check, Known: server.KnownSection, Reload: rl.Reload, Backup: bk.Run, Backups: bk.List}
 		go bk.Schedule(ctx)
 		hup := make(chan os.Signal, 1)
 		signal.Notify(hup, syscall.SIGHUP)

@@ -122,7 +122,45 @@ func (e *Editor) load() (bool, error) {
 	} else {
 		e.orig, _ = confedit.Parse(data)
 	}
+	if u := e.unknown(); len(u) > 0 {
+		var names []string
+		for _, s := range u {
+			names = append(names, s.String())
+		}
+		e.say(view.Warn, "Warning: the BBS does not know "+strings.Join(names, ", ")+".  Saving offers to remove it.")
+	}
 	return true, nil
+}
+
+// unknown lists the file's sections of a kind the BBS does not read
+// (none when Tools.Known is nil).
+func (e *Editor) unknown() []confedit.Section {
+	if e.Tools.Known == nil {
+		return nil
+	}
+	var out []confedit.Section
+	for _, s := range e.doc.Sections() {
+		if !e.Tools.Known(s.Kind) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// dropUnknown asks, for each section the BBS does not know, whether to
+// remove it.  A section removed is commented out, so that it can be had
+// back by hand.
+func (e *Editor) dropUnknown() error {
+	for _, s := range e.unknown() {
+		yes, err := e.UI.Confirm("The BBS does not know "+s.String()+".  Remove it from the file?", false)
+		if err != nil {
+			return err
+		}
+		if yes {
+			e.doc.RemoveSection(s)
+		}
+	}
+	return nil
 }
 
 // --- pages
@@ -410,6 +448,9 @@ func (e *Editor) changeLines() []view.Line {
 // save writes the file and makes the database's changes: true when it is
 // done (the screens close), false when it could not be (they stay).
 func (e *Editor) save() (bool, error) {
+	if err := e.dropUnknown(); err != nil {
+		return false, err
+	}
 	ch := confedit.Diff(e.orig, e.doc)
 	var ops []op
 	if e.db != nil {

@@ -147,7 +147,8 @@ func Parse(data []byte) (*Config, error) {
 
 // load is the configuration a parsed file says, every section read and
 // checked; with sections but no [listen], an error; with no file at all,
-// the default listeners. Unknown keys are warnings, unknown sections errors.
+// the default listeners. Unknown keys and unknown sections are warnings:
+// the BBS starts without them.
 func load(cf *config.File) (*Config, error) {
 	c := &Config{Settings: bbs.Defaults(), Database: "bbs.db", Log: "stderr", FilesDir: "files"}
 	if err := c.general(cf.Get("general", "")); err != nil {
@@ -273,18 +274,39 @@ func load(cf *config.File) (*Config, error) {
 		return nil, err
 	}
 	for _, s := range cf.Sections {
-		switch s.Kind {
-		case "general", "security", "acme", "backup", "dmodem-login", "event", "listen", "ftp", "news", "nntp", "peer", "qwknet", "fido", "binkp", "link", "door", "finger", "gopher", "gemini", "time", "ntp", "nts", "ptp", "dns", "dnsrecord", "irc", "oscar", "aol", "msn", "marvel", "ymsg", "mrc", "irclink", "ircpeer", "menu", "strings", "http", "level", "chan",
-			"feeds", "feed", "weather", "quotes",
-			"mail", "smarthost", "pop3", "imap", "smtp", "mx", "lmtp":
-		default:
-			return nil, fmt.Errorf("line %d: unknown section [%s]", s.Line, s.Kind)
+		if !KnownSection(s.Kind) {
+			s.MarkUsed() // its keys are not each a warning too
+			head := s.Kind
+			if s.Name != "" {
+				head += " " + s.Name
+			}
+			c.Warnings = append(c.Warnings, fmt.Sprintf("line %d: unknown section [%s]: the BBS does not use it", s.Line, head))
 		}
 	}
 	for _, u := range cf.Unused() {
 		c.Warnings = append(c.Warnings, "unknown option "+u)
 	}
 	return c, nil
+}
+
+// knownSections are the kinds of section the BBS reads.
+var knownSections = map[string]bool{}
+
+// init fills knownSections.
+func init() {
+	for _, k := range strings.Fields(`general security acme backup dmodem-login event listen ftp
+		news nntp peer qwknet fido binkp link door finger gopher gemini time ntp nts ptp
+		dns dnsrecord irc oscar aol msn marvel ymsg mrc irclink ircpeer menu strings http
+		level chan feeds feed weather quotes mail smarthost pop3 imap smtp mx lmtp`) {
+		knownSections[k] = true
+	}
+}
+
+// KnownSection reports whether the BBS reads sections of this kind
+// (bbs.ConfigTools' Known). The BBS starts with a section it does not
+// know, and warns of it.
+func KnownSection(kind string) bool {
+	return knownSections[kind]
 }
 
 // DataDir is where the BBS keeps what it makes (host keys): beside an
