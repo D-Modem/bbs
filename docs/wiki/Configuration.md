@@ -60,6 +60,11 @@ about risks, for example a password that can go across the network in
 clear text, a socket that trusts all processes that connect, or a link
 without a password.
 
+An unknown section or an unknown key is also a warning, not an error.
+The BBS does not use it, but it starts. `bbs check` shows the warning,
+the log of `bbs serve` shows it, and other commands write it to the
+standard error.
+
 ## Editing it: the configuration screens
 
 `bbs -config /etc/bbs/bbs.conf config` opens the setup screens on your
@@ -171,6 +176,11 @@ to accounts and areas. From the menu of the sysop, settings that can
 change while callers are on apply immediately. The screen tells which
 settings wait for a restart. If there is no file yet, the screens offer
 to start one from the sample.
+
+If the file has a section that the BBS does not know, the screens show a
+warning when they open. When you save, the screens ask about each
+unknown section: remove it, or keep it. A removed section becomes a
+comment (each line starts with `;`). To get it back, remove the `;`.
 
 Scripts can read and change one key at a time:
 

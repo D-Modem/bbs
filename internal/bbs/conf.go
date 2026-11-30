@@ -55,6 +55,9 @@ type ConfigTools struct {
 	// Check reads a file as the BBS would start with it: its warnings,
 	// or why it would not start
 	Check func(data []byte) (warnings []string, err error)
+	// Known reports whether the BBS reads sections of a kind (nil: all
+	// are known). The screens offer to remove a section it does not know.
+	Known func(kind string) bool
 	// Reload puts the file in force again (nil: the BBS is not running):
 	// the changes that took effect, and those that wait for a restart
 	Reload func() (applied, restart []string, err error)
