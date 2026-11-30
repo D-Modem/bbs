@@ -138,8 +138,9 @@ func (u *ui) show(scr ibmterm.Screen, vals map[string]string) (ibmterm.Response,
 		if u.drawn {
 			// vector graphics stay until the terminal is reset: Erase/Reset,
 			// to the alternate screen size if that is what go-ibmterm writes to
+			// (a screen larger than the default screen, as on models 3 to 5)
 			flag := byte(0)
-			if u.rows != 24 || u.cols != 80 {
+			if dr, dc := u.dev.DefaultSize(); u.rows != dr || u.cols != dc {
 				flag = 0x80
 			}
 			if err := tn3270.WriteStructuredFields(u.g, []byte{0x03, flag}); err != nil {

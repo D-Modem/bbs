@@ -13,6 +13,14 @@ type no3270 struct{ ibmterm.Terminal }
 
 var _ tn3270.DevInfo = no3270{}
 
+// DefaultSize is the default screen of the terminal: 24x80 on a 5250.
+func (n no3270) DefaultSize() (int, int) {
+	return ibmterm.ScreenSize(ibmterm.ScreenOpts{Terminal: n.Terminal, DefaultScreen: true})
+}
+
+// Model is 0: a 5250 has no 3270 model number.
+func (no3270) Model() int { return 0 }
+
 // SupportsGE is false: no graphic escape.
 func (no3270) SupportsGE() bool { return false }
 

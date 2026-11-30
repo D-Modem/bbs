@@ -415,9 +415,15 @@ func (u *ui) terminal() error {
 		cp = c.ID()
 	}
 	cw, ch := d.CellSize()
+	drows, dcols := d.DefaultSize()
+	model := ""
+	if m := d.Model(); m > 0 {
+		model = fmt.Sprintf(", model %d", m)
+	}
 	lines := []string{
 		fmt.Sprintf("Terminal type:        %s", d.TerminalType()),
 		fmt.Sprintf("Screen:               %d x %d", cols, rows),
+		fmt.Sprintf("Default screen:       %d x %d%s", dcols, drows, model),
 		fmt.Sprintf("Code page:            %s", cp),
 		fmt.Sprintf("Character cell:       %d x %d pels", cw, ch),
 		fmt.Sprintf("Graphic escape:       %s  %s", yn[d.SupportsGE()], u.rule(5)+u.box().full+u.box().half),
