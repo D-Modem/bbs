@@ -193,6 +193,11 @@ func rtfText(b []byte) string {
 				case word == "uc" && hasArg:
 					st.uc = arg
 				case word == "u" && hasArg:
+					// \uN is a signed 16-bit number: out of range is
+					// the replacement character
+					if arg < -32768 || arg > 65535 {
+						arg = 0xFFFD
+					}
 					if arg < 0 {
 						arg += 65536
 					}

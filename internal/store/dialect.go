@@ -366,9 +366,21 @@ func (s *Store) Engine() string {
 // Describe is the database's address without its password, for logs.
 func Describe(addr string) string {
 	addr = escapeUserinfo(addr)
-	if u, err := url.Parse(addr); err == nil && u.User != nil {
-		if _, set := u.User.Password(); set {
-			u.User = url.UserPassword(u.User.Username(), "xxxxx")
+	if u, err := url.Parse(addr); err == nil && u.Scheme != "" {
+		changed := false
+		if u.User != nil {
+			if _, set := u.User.Password(); set {
+				u.User = url.UserPassword(u.User.Username(), "xxxxx")
+				changed = true
+			}
+		}
+		// a password can also be an option of the URL (password=...)
+		if q := u.Query(); q.Has("password") {
+			q.Set("password", "xxxxx")
+			u.RawQuery = q.Encode()
+			changed = true
+		}
+		if changed {
 			return u.String()
 		}
 	}

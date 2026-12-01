@@ -61,10 +61,10 @@ func loadPlaces() {
 				c, rest, _ := strings.Cut(l, ",")
 				digits, idx, _ := strings.Cut(rest, " ")
 				n, _ := strconv.Atoi(c)
-				i, _ := strconv.Atoi(idx)
+				i, _ := strconv.ParseUint(idx, 10, 32)
 				p := prev[:n] + digits
 				prev = p
-				if k, ok := key(p); ok && i < len(placeDesc) {
+				if k, ok := key(p); ok && i < uint64(len(placeDesc)) {
 					placeKeys = append(placeKeys, k)
 					placeIdx = append(placeIdx, uint32(i))
 					placeMax = max(placeMax, len(p))
