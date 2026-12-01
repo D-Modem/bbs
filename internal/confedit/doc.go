@@ -264,6 +264,13 @@ func validKey(k string) bool {
 	return true
 }
 
+// validKind reports whether k is a section's kind: lower-case letters,
+// digits, _ and -, at least one. The - is for [dmodem-login], which the
+// BBS and dmodem-login share.
+func validKind(k string) bool {
+	return k != "" && validKey(strings.ReplaceAll(k, "-", "_"))
+}
+
 // insert puts lines in before line at.
 func (d *Doc) insert(at int, lines ...string) {
 	d.lines = append(d.lines[:at], append(lines, d.lines[at:]...)...)
@@ -284,7 +291,7 @@ func (d *Doc) Unset(s Section, key string) bool {
 // uncommented there (its comments and examples kept below it); else it
 // goes at the end.
 func (d *Doc) AddSection(s Section) error {
-	if !validKey(s.Kind) || strings.ContainsAny(s.Name, " \t[];#=") {
+	if !validKind(s.Kind) || strings.ContainsAny(s.Name, " \t[];#=") {
 		return fmt.Errorf("%s: not a section's name", s)
 	}
 	if d.Has(s) {

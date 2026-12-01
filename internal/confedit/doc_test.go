@@ -249,3 +249,27 @@ func TestCatalog(t *testing.T) {
 		t.Fatal("live")
 	}
 }
+
+// TestLoginSection: the setup screen can make [dmodem-login], a kind with a
+// -, when a key of it is set; a kind with other signs is refused.
+func TestLoginSection(t *testing.T) {
+	d := parse(t, file)
+	s := Section{Kind: "dmodem-login"}
+	if err := d.Set(s, "auth_socket", "/run/dmodem-login/auth.sock"); err != nil {
+		t.Fatalf("set dmodem-login.auth_socket: %v", err)
+	}
+	if !d.Has(s) {
+		t.Fatal("no [dmodem-login] after the set")
+	}
+	if _, err := Parse(d.Bytes()); err != nil {
+		t.Fatalf("the file does not parse: %v", err)
+	}
+	if !strings.Contains(string(d.Bytes()), "[dmodem-login]\nauth_socket = /run/dmodem-login/auth.sock") {
+		t.Errorf("file:\n%s", d.Bytes())
+	}
+	for _, k := range []string{"", "dmodem login", "a.b", "Upper"} {
+		if err := d.AddSection(Section{Kind: k}); err == nil {
+			t.Errorf("made [%s]", k)
+		}
+	}
+}
