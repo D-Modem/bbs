@@ -442,6 +442,7 @@ func (c *Config) general(g *config.Section) error {
 		{"max_nodes", &s.MaxNodes, 1, 1000},
 		{"attempts", &s.Attempts, 1, 10},
 		{"throttle_failures", &s.ThrottleFails, 0, 1000},
+		{"account_lock_failures", &s.AccountLockFails, 0, 1000},
 	}
 	for _, i := range ints {
 		if *i.p, err = g.Int(i.key, *i.p, i.min, i.max); err != nil {
@@ -457,6 +458,7 @@ func (c *Config) general(g *config.Section) error {
 		{"login_timeout", &s.LoginTimeout, 10, 3600},
 		{"idle_timeout", &s.IdleTimeout, 30, 86400},
 		{"throttle_time", &s.ThrottleTime, 1, 86400},
+		{"account_lock_time", &s.AccountLockTime, 1, 3600},
 	}
 	for _, d := range durs {
 		if *d.p, err = g.Seconds(d.key, int(*d.p/time.Second), d.min, d.max); err != nil {

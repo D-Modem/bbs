@@ -81,6 +81,7 @@ var labels = map[string]string{
 	"general.attempts": "Login attempts", "general.fail_delay": "Delay after a wrong one (s)",
 	"general.login_timeout": "Time to log in (s)", "general.idle_timeout": "Idle time out (s)",
 	"general.throttle_failures": "Failures before a lock-out", "general.throttle_time": "Within (s)",
+	"general.account_lock_failures": "Failures as one account before its lock", "general.account_lock_time": "Account lock within (s)",
 	"general.line_speeds": "Callers may pick a line speed", "general.line_speed": "Line speed until they pick",
 	"general.line_speed_ask": "Ask the speed at each login",
 	"general.phone_country":  "Caller ID country", "general.geoip": "GeoIP database",

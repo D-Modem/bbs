@@ -112,7 +112,7 @@ func (b *BBS) spendCode(s string, accept func(*store.User) bool) *store.User {
 // AuthenticateCode signs in by a code alone (the forum's sign-in), throttled,
 // logged and refused as a password is.
 func (b *BBS) AuthenticateCode(who, source, code string) (*store.User, error) {
-	return b.authenticate(who, source, "a sign-in code", func() (*store.User, error) {
+	return b.authenticateAs(who, source, "a sign-in code", "", func() (*store.User, error) {
 		if u := b.spendCode(code, nil); u != nil {
 			b.Log.Printf("%s: %s by a sign-in code", who, u.Name)
 			return u, nil

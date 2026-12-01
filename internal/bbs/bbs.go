@@ -56,6 +56,12 @@ type Settings struct {
 	GeoUsers      bool          // users are asked whether the sysops may see where they call from
 	GeoPrefill    bool          // a new user's location starts as where their address or caller ID says
 
+	// AccountLockFails failed logins as one account name, from all
+	// sources, within AccountLockTime refuse logins as that name until
+	// they age out (0: never)
+	AccountLockFails int
+	AccountLockTime  time.Duration
+
 	// Line speeds for callers without a modem's (telnet, SSH, the web):
 	// whether they may slow what the BBS sends them to a modem's speed,
 	// the speed they get until they choose (0: full speed), and whether
@@ -99,6 +105,9 @@ func Defaults() Settings {
 		LineSpeeds:     true,
 		GeoUsers:       true,
 		GeoPrefill:     true,
+
+		AccountLockFails: 20,
+		AccountLockTime:  5 * time.Minute,
 	}
 }
 
@@ -235,6 +244,11 @@ type BBS struct {
 	presNext      int
 	friendFns     map[int]func(user int64) // WatchFriends'
 	friendNext    int
+
+	// acctFails are the failed logins by account name; knownSources the
+	// addresses that logged in as an account, and when (lockout.go)
+	acctFails    map[string][]time.Time
+	knownSources map[string]time.Time
 }
 
 // New makes the BBS of the settings and store.
@@ -243,7 +257,8 @@ func New(s Settings, st *store.Store, logger *log.Logger) *BBS {
 		logger = log.New(os.Stderr, "bbs: ", log.LstdFlags)
 	}
 	return &BBS{Settings: s, Store: st, Log: logger,
-		nodes: map[int]*Node{}, failures: map[string][]time.Time{}}
+		nodes: map[int]*Node{}, failures: map[string][]time.Time{},
+		acctFails: map[string][]time.Time{}, knownSources: map[string]time.Time{}}
 }
 
 // Node is a caller online.
@@ -593,8 +608,16 @@ func (b *BBS) Authenticate(who, source, name, pw string) (*store.User, error) {
 }
 
 // authenticate is a login by check, as name (for the log): throttled
-// first; a store.ErrNotFound from check is a failure, delayed and counted.
+// first; a store.ErrNotFound from check is a failure, delayed and counted
+// against source and against the account name.
 func (b *BBS) authenticate(who, source, name string, check func() (*store.User, error)) (*store.User, error) {
+	return b.authenticateAs(who, source, name, accountKey(name), check)
+}
+
+// authenticateAs is authenticate with the account key that failures are
+// counted against ("": none, as for a sign-in code, which names no
+// account).
+func (b *BBS) authenticateAs(who, source, name, account string, check func() (*store.User, error)) (*store.User, error) {
 	if b.throttled(source) {
 		b.Log.Printf("%s: %s: login refused, throttled", who, source)
 		b.Guard.Hack("%s %s: login refused, throttled", source, who)
@@ -602,9 +625,16 @@ func (b *BBS) authenticate(who, source, name string, check func() (*store.User, 
 		time.Sleep(b.Conf().FailDelay)
 		return nil, ErrThrottled
 	}
+	if b.accountLocked(account, source) {
+		b.Log.Printf("%s: %s: login as %q refused, too many failed logins as it", who, source, Clean(name, MaxNameLen))
+		b.Guard.Hack("%s %s: login as %q refused, too many failed logins as it", source, who, Clean(name, MaxNameLen))
+		time.Sleep(b.Conf().FailDelay)
+		return nil, ErrThrottled
+	}
 	u, err := check()
 	if errors.Is(err, store.ErrNotFound) {
 		b.failed(source)
+		b.accountFailed(account)
 		b.Stats.LoginFailures.Add(1)
 		b.Log.Printf("%s: %s: failed login as %q", who, source, Clean(name, MaxNameLen))
 		b.Guard.Hack("%s %s: failed login as %q", source, who, Clean(name, MaxNameLen))
@@ -624,6 +654,7 @@ func (b *BBS) authenticate(who, source, name string, check func() (*store.User, 
 		time.Sleep(b.Conf().FailDelay)
 		return nil, ErrLocked
 	}
+	b.accountLoggedIn(account, source)
 	return u, nil
 }
 

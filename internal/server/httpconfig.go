@@ -39,6 +39,9 @@ func (c *Config) httpSection(s *config.Section) error {
 	if h.SecureCookies, err = s.Bool("secure_cookies", h.TLS); err != nil {
 		return err
 	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() && len(h.TrustedProxies) == 0 {
+		c.Warnings = append(c.Warnings, "[http] on a loopback address without trusted_proxies: if a local proxy is in front, all callers come from its address, and failed logins are limited only for each account name, not for each caller; set trusted_proxies to the proxy's address")
+	}
 	if !h.TLS && len(h.TrustedProxies) > 0 && !h.SecureCookies {
 		c.Warnings = append(c.Warnings, "[http] behind a proxy without secure_cookies = yes: logins' cookies may cross in the clear if the proxy also serves http://")
 	}

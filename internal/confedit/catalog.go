@@ -356,7 +356,8 @@ func (c *Catalog) Key(kind, key string) *Key {
 var liveKeys = map[string]map[string]bool{
 	"general": set("name", "sysop", "location", "postal_address", "phone", "addresses", "banner", "banner_file", "motd", "motd_file",
 		"goodbye", "new_users", "max_nodes", "attempts", "fail_delay", "login_timeout",
-		"idle_timeout", "throttle_failures", "throttle_time", "page_command", "qwk_id",
+		"idle_timeout", "throttle_failures", "throttle_time", "account_lock_failures", "account_lock_time",
+		"page_command", "qwk_id",
 		"line_speeds", "line_speed", "line_speed_ask",
 		"geoip", "geoip_credit", "geoip_credit_url", "phone_country", "geoip_users", "geoip_prefill", "new_user_level",
 		"validated_level"),
