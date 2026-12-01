@@ -157,6 +157,9 @@ func load(cf *config.File) (*Config, error) {
 	if err := c.files(cf.Get("general", "")); err != nil {
 		return nil, fmt.Errorf("[general] %w", err)
 	}
+	if err := c.databaseSection(cf); err != nil {
+		return nil, fmt.Errorf("[database] %w", err)
+	}
 	if err := c.acmeSection(cf); err != nil {
 		return nil, err
 	}
@@ -294,7 +297,7 @@ var knownSections = map[string]bool{}
 
 // init fills knownSections.
 func init() {
-	for _, k := range strings.Fields(`general security acme backup dmodem-login event listen ftp
+	for _, k := range strings.Fields(`general database security acme backup dmodem-login event listen ftp
 		news nntp peer qwknet fido binkp link door finger gopher gemini time ntp nts ptp
 		dns dnsrecord irc oscar aol msn marvel ymsg mrc irclink ircpeer menu strings http
 		level chan feeds feed weather quotes mail smarthost pop3 imap smtp mx lmtp`) {
@@ -316,6 +319,30 @@ func (c *Config) DataDir() string {
 		return filepath.Dir(strings.TrimPrefix(c.Database, "sqlite:"))
 	}
 	return "."
+}
+
+// databaseSection reads [database]: the database by its parts (driver,
+// host and port or socket, username, password, database, options), made
+// into the address the store opens, with every part escaped as it must
+// be. With [database], [general] database is not used: a warning if
+// both are set.
+func (c *Config) databaseSection(cf *config.File) error {
+	d := cf.Get("database", "")
+	if d == nil {
+		return nil
+	}
+	conn := store.Conn{Driver: d.String("driver", ""), Host: d.String("host", ""), Port: d.String("port", ""),
+		Socket: d.String("socket", ""), User: d.String("username", ""), Password: d.String("password", ""),
+		Database: d.String("database", ""), Options: d.String("options", "")}
+	addr, err := conn.Address()
+	if err != nil {
+		return err
+	}
+	if cf.Get("general", "").Has("database") {
+		c.Warnings = append(c.Warnings, "[general] database and [database] are both set: the BBS uses [database] (remove database from [general])")
+	}
+	c.Database = addr
+	return nil
 }
 
 // general reads [general]: the database, log, the BBS's name and texts,

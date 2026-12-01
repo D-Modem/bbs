@@ -12,21 +12,85 @@ The BBS always keeps the files of the file areas on disk (in
 `files_dir`), not in the database. We test the BBS with PostgreSQL 16,
 MySQL 8.4, and MariaDB 11.4, 10.11 and 10.6.
 
+## Configure the database
+
+Put the database in the `[database]` section. Each part of the
+connection has its own key:
+
+| Key | Value |
+|---|---|
+| `driver` | `sqlite`, `postgres`, `mysql` or `mariadb` |
+| `host` | The name or address of the server. You can add the port after a colon (`db.example.org:5433`). |
+| `port` | The port of the server. The default is 5432 (`postgres`) or 3306 (`mysql`, `mariadb`). |
+| `socket` | A unix socket. Use it in place of `host` and `port`. For `postgres`, the directory of the socket (`/run/postgresql`). For `mysql` and `mariadb`, the path of the socket (`/run/mysqld/mysqld.sock`). |
+| `username` | The user name on the server. |
+| `password` | The password on the server. |
+| `database` | The name of the database on the server. For `sqlite`, the path of the file. |
+| `options` | More options of the driver, as `key=value`. Put a space between two options. |
+
+Type each value as it is. Do not encode the password. The BBS encodes
+all of the parts when it connects. Thus, a password can contain all
+characters, for example `^`, `@`, `/`, `#`, `%` and `:`. Use quotes
+(`"..."`) only to keep spaces at the start or at the end of a value.
+
+SQLite:
+
 ```ini
-[general]
-database = /var/lib/bbs/bbs.db                                ; SQLite
-;database = postgres://bbs:PASSWORD@db.example.org/bbs         ; PostgreSQL
-;database = mysql://bbs:PASSWORD@db.example.org:3306/bbs       ; MySQL
-;database = mariadb://bbs:PASSWORD@db.example.org:3306/bbs     ; MariaDB
+[database]
+driver = sqlite
+database = /var/lib/bbs/bbs.db
 ```
 
-| `database` | Engine |
+PostgreSQL:
+
+```ini
+[database]
+driver = postgres
+host = db.example.org
+username = bbs
+password = s3cr^t/pass
+database = bbs
+options = sslmode=require search_path=bbs
+```
+
+MySQL or MariaDB, on a unix socket:
+
+```ini
+[database]
+driver = mariadb
+socket = /run/mysqld/mysqld.sock
+username = bbs
+password = s3cr^t/pass
+database = bbs
+```
+
+The options for `postgres` are the options of pgx (for example
+`sslmode`, `search_path`, `connect_timeout`). The options for `mysql`
+and `mariadb` are the options of go-sql-driver (for example `tls=true`,
+`timeout=5s`). The BBS also finds MariaDB when `driver` is `mysql`.
+
+If the SQLite file does not exist, the BBS makes it (mode 0600).
+
+`bbs config` shows the keys under **System configuration**, below the
+heading **Database**.
+
+### The old form: one address
+
+Before `[database]`, the BBS read the database as one address in
+`[general]`. The BBS still reads this form:
+
+| `[general] database` | Engine |
 |---|---|
-| a path (or `sqlite:PATH`) | SQLite. If the file is not there, the BBS makes it (0600) |
-| `postgres://` or `postgresql://` | PostgreSQL, in the form of pgx. Put `?sslmode=require`, `?search_path=bbs` and other options after it |
-| `mysql://user:password@host:port/db` | MySQL. Put `?tls=true` and the other options of go-sql-driver after it |
-| `mariadb://...`, `mariadb:DSN` | MariaDB, in the same way (the BBS also finds MariaDB behind a `mysql://`) |
-| `mysql:DSN` | MySQL in the form of go-sql-driver, for a unix socket: `mysql:bbs:PASSWORD@unix(/run/mysqld/mysqld.sock)/bbs` |
+| a path (or `sqlite:PATH`) | SQLite |
+| `postgres://user:password@host/db?options` | PostgreSQL, in the form of pgx |
+| `mysql://user:password@host:port/db?options` | MySQL |
+| `mariadb://...`, `mariadb:DSN` | MariaDB |
+| `mysql:DSN` | MySQL in the form of go-sql-driver: `mysql:bbs:PASSWORD@unix(/run/mysqld/mysqld.sock)/bbs` |
+
+In the old form, the BBS also encodes a password that is not encoded.
+When the file has `[database]`, the BBS does not use `[general]
+database`. `bbs check` and the log then show a warning. To stop the
+warning, remove `database` from `[general]`.
 
 The BBS creates its tables when it starts, or with `bbs init`. It adds
 the columns of later versions. On PostgreSQL, MySQL and MariaDB, the
@@ -34,8 +98,8 @@ database must already exist. The user of the BBS must own it or have
 `CREATE` in it. On PostgreSQL, the BBS also creates a collation,
 `nocase`. Thus, names match with upper or lower case.
 
-Logs and `bbs check` show the address, with `xxxxx` in place of the
-password. The configuration file contains the password in clear text.
+Logs and `bbs check` show the address of the database, with `xxxxx` in
+place of the password. The configuration file contains the password in clear text.
 Thus, keep the file at mode 0640, with the group of the BBS as the owner.
 
 ## What differs
@@ -71,8 +135,9 @@ bbs db copy postgres://bbs:PASSWORD@db.example.org/bbs
 
 This command copies all tables of the configured database into a new,
 empty database (prepared as `bbs init` does). It keeps the ids. Stop the
-BBS before the copy starts. When the copy is complete, set `database =`
-to the new database. The copy operates in all directions: SQLite to
+BBS before the copy starts. Give the new database as one address (the
+old form). When the copy is complete, set `[database]` to the new
+database. The copy operates in all directions: SQLite to
 PostgreSQL, MySQL to SQLite, PostgreSQL to MySQL, and other directions.
 
 ## Backups

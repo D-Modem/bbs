@@ -60,7 +60,7 @@ these steps:
   (configure it as for `bbs db copy`). The restore copies the database of
   the archive into it. If the database already has users, the restore
   stops before it unpacks or changes anything. In that case, create a new
-  database, set `database` to it, and do the restore again.
+  database, set `[database]` to it, and do the restore again.
 - It does not change items that are not in the archive (for example, the
   files, with `files = no`).
 

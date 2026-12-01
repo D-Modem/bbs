@@ -2044,7 +2044,7 @@ func dbCmd(cfg *server.Config, args []string) {
 	if err := store.Copy(src, dst, func(table string, n int) { fmt.Printf("  %-12s %d\n", table, n) }); err != nil {
 		fatal(err)
 	}
-	fmt.Println("done: set database = in the configuration to the new one")
+	fmt.Println("done: set [database] in the configuration to the new one")
 }
 
 // sameAddress is whether two listening addresses are one port: the same

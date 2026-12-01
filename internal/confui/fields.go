@@ -45,6 +45,7 @@ var choices = map[string][]string{
 	"door.charset":       {"cp437", "utf-8", "raw"},
 	"door.type":          {"", "telnet", "rlogin", "bbslink", "doorparty"},
 	"link.packer":        {"zip", "arc", "arj", "lha", "none"},
+	"database.driver":    {"sqlite", "postgres", "mysql", "mariadb"},
 }
 
 // init gives http.forum_theme the forum's themes for its choices.
@@ -70,7 +71,10 @@ var labels = map[string]string{
 	"general.banner": "Banner (before login)", "general.banner_file": "Banner file",
 	"general.motd": "Message of the day", "general.motd_file": "Message of the day file",
 	"general.goodbye": "Goodbye", "general.new_users": "New users may sign up",
-	"general.logo": "Logo (PNG)", "general.database": "Database", "general.log": "Log",
+	"general.logo": "Logo (PNG)", "general.database": "Database (old form)",
+	"database.driver": "Driver", "database.host": "Host", "database.port": "Port", "database.socket": "Unix socket",
+	"database.username": "Username", "database.password": "Password", "database.database": "Database (SQLite: file)",
+	"database.options": "Driver options", "general.log": "Log",
 	"general.files_dir": "File areas' files", "general.max_file_size": "Largest file",
 	"general.upload_quota": "Uploads a day (each)", "general.zmodem_zstd": "ZMODEM with zstd", "general.screens_dir": "Display files",
 	"general.scripts_dir": "Scripts", "general.menus_dir": "Menu files", "general.max_nodes": "Callers at once",
