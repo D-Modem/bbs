@@ -10,7 +10,7 @@ bbs -config /etc/bbs/bbs.conf backup restore ARCHIVE  # show what it would resto
 bbs -config /etc/bbs/bbs.conf backup restore ARCHIVE -yes
 ```
 
-The Maintenance menu of the [configuration screens](Configuration#editing-it-the-configuration-screens)
+The Maintenance menu of the [setup screens](Configuration#editing-it-the-setup-screens)
 does the same tasks: Back up now, Backups made, and the
 `[backup]` settings.
 

@@ -188,9 +188,9 @@ which is the far end of their PPP link.
 One port cannot be on all addresses and also on its own IP. If one front
 end has `https_address = 192.168.77.11:443`, give the other front ends
 their own IP also (not `:443`). `bbs check` refuses the mix. The
-configuration editor (`bbs setup`, and the menu of the sysop) does not
-accept an edit that makes it: it puts back the old value and shows the
-reason. The editor has the DNS server under Internet services, "DNS for
+setup screens (`bbs setup`, and the menu of the sysop) do not
+accept an edit that makes it: they put back the old value and show the
+reason. The screens have the DNS server under Internet services, "DNS for
 callers".
 
 ## Records of your own
@@ -243,7 +243,7 @@ answer. The BBS does not ask upstream servers about it. The BBS follows a
 CNAME to its target when the target also has records here. A record for
 one of the names of the old services replaces the answer of the BBS for
 that type. The other types still get the answer of the BBS. `bbs check`
-refuses a record that it cannot read. In the configuration screens,
+refuses a record that it cannot read. In the setup screens,
 these records are under Internet services, DNS for callers, DNS
 records. You select the type from a list, and an address from the
 addresses of this machine.

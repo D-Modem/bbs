@@ -1,4 +1,4 @@
-// Package confui is the configuration screens: menus by what a sysop
+// Package confui is the setup screens: menus by what a sysop
 // thinks of (the board, the system, connections, services, users,
 // maintenance) over bbs.conf's sections and the accounts in the database.
 // Nothing is changed until the sysop saves (F10, or Save and exit on the

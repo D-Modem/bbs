@@ -5,7 +5,7 @@ the BBS starts, refer to [Administration](Administration).
 ## First start
 
 ```
-bbs -config /etc/bbs/bbs.conf config    # edit the configuration in its screens (starts from the sample)
+bbs -config /etc/bbs/bbs.conf setup     # edit the configuration in the setup screens (starts from the sample)
 bbs -config /etc/bbs/bbs.conf check     # read the configuration and show its warnings
 bbs -config /etc/bbs/bbs.conf init      # make the database, with two message areas and one file area
 bbs -config /etc/bbs/bbs.conf user add sysop -sysop

@@ -1,5 +1,5 @@
 The BBS reads its settings from one file, `bbs.conf`. This page tells
-you the layout of the file, how to edit it in the configuration screens,
+you the layout of the file, how to edit it in the setup screens,
 and which settings can change while callers are on.
 [bbs.conf.sample](https://github.com/D-Modem/bbs/blob/HEAD/bbs.conf.sample)
 has all options with comments. The
@@ -65,11 +65,26 @@ The BBS does not use it, but it starts. `bbs check` shows the warning,
 the log of `bbs serve` shows it, and other commands write it to the
 standard error.
 
-## Editing it: the configuration screens
+## Editing it: the setup screens
 
 `bbs -config /etc/bbs/bbs.conf setup` opens the setup screens on your
-terminal. (The old command, `bbs config` without a subcommand, also
-opens them. It shows a warning, because it is deprecated.) Use them to edit the file and the accounts, while the BBS runs
+terminal. This is the same name as `dmodem-login -setup`.
+
+| Command | What it does |
+|---|---|
+| `bbs -config FILE setup` | opens the setup screens (full screen, on this terminal) |
+| `bbs -config FILE config get SECTION [KEY]` | shows the keys of a section, or the value of one key |
+| `bbs -config FILE config set SECTION KEY VALUE` | changes one key |
+| `bbs -config FILE config unset SECTION KEY` | removes one key |
+
+> **NOTE:** Before, `bbs config` without a subcommand opened the
+> screens. That command still operates, but it is deprecated. It shows a
+> warning that tells you to use `bbs setup`. Change your scripts and
+> notes to `bbs setup`.
+
+The setup screens need a terminal. The `config get`, `config set` and
+`config unset` commands do not need a terminal. Use them in scripts
+(refer to the end of this section). Use them to edit the file and the accounts, while the BBS runs
 or not. The same screens are in the [sysop tools](Sysop-Tools) (`F`,
 Configuration). On an ANSI terminal, they look like the BBS setup
 programs of the 1990s:

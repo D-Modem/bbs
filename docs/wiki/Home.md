@@ -128,7 +128,7 @@ settings. The build makes it from `bbs.conf.sample`.
 | [Running](Running) | the first start, systemd, the BBS as its own user |
 | [Administration](Administration) | the `bbs` command: users, areas, files, mail exchange |
 | [Sysop tools](Sysop-Tools) | the menu of the sysop inside the BBS, and scheduled events |
-| [Configuration](Configuration) | `bbs.conf`: its sections, listeners and configuration screens |
+| [Configuration](Configuration) | `bbs.conf`: its sections, listeners and setup screens |
 | [Configuration reference](Configuration-Reference) | all sections and keys |
 | [Databases](Databases) | SQLite, PostgreSQL, MySQL and MariaDB, and how to move between them |
 | [Backups](Backups) | how to make backups, and how to restore them |

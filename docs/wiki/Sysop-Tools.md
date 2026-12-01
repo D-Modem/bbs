@@ -12,7 +12,7 @@ terminal.
 | statistics | `S` | shows totals (users, messages, mail, files, and logins, posts, pages and failed logins since the start). It also shows calls, new users, posts and uploads for each of the last 14 days, as bars |
 | hack log and bans | `H` | shows the addresses that are banned now (a number removes its ban). `L` shows the last 100 lines of the [hack log](Security#keeping-callers-out) |
 | scheduled events | `E` | shows the events, their next run and the result of their last run. For one event, it shows the command and the output. `R` runs it now |
-| configuration | `F` | the setup screens (blue windows and pull-down menus on ANSI terminals): the board, the system, connections, internet and online services, messengers, e-mail, networks, time, users and groups, maintenance. Nothing changes until F10 saves (F9 quits). Then the BBS applies immediately the settings that can change while callers are on ([Configuration](Configuration#editing-it-the-configuration-screens)). This tool shows only when the BBS runs with `-config` |
+| configuration | `F` | the setup screens (blue windows and pull-down menus on ANSI terminals): the board, the system, connections, internet and online services, messengers, e-mail, networks, time, users and groups, maintenance. Nothing changes until F10 saves (F9 quits). Then the BBS applies immediately the settings that can change while callers are on ([Configuration](Configuration#editing-it-the-setup-screens)). This tool shows only when the BBS runs with `-config` |
 | available | `A` | sets if pages get to you. If you are not available, the BBS tells a caller who pages that you are not available. The caller can leave a message for you |
 
 The validation of new users stays on the main menu (`V`, when new users
