@@ -1,7 +1,7 @@
 // Package telnet is the server side of the telnet protocol, enough for a
 // BBS: echo and suppress go-ahead for character-at-a-time input, the
 // terminal type and window size, binary, and telling TN3270 clients from
-// the rest so they can be handed to go3270.
+// the rest so they can be handed to go-ibmterm.
 package telnet
 
 import (
@@ -485,8 +485,8 @@ func (c *Conn) StartNVT(binary bool, timeout time.Duration) error {
 	})
 }
 
-// Handoff3270 undoes the terminal type option (go3270 negotiates it again
-// from the start) and returns the connection for go3270, the client's
+// Handoff3270 undoes the terminal type option (go-ibmterm negotiates it again
+// from the start) and returns the connection for go-ibmterm, the client's
 // pending bytes included.  The Conn must not be used after.
 func (c *Conn) Handoff3270(timeout time.Duration) (net.Conn, error) {
 	c.ask(DONT, OptTType)
@@ -498,7 +498,7 @@ func (c *Conn) Handoff3270(timeout time.Duration) (net.Conn, error) {
 		return nil, err
 	}
 	// the data that came while negotiating first, its IACs doubled again
-	// (go3270 reads telnet), then what is buffered, then the connection
+	// (go-ibmterm reads telnet), then what is buffered, then the connection
 	c.mu.Lock()
 	early := bytes.ReplaceAll(c.early, []byte{IAC}, []byte{IAC, IAC})
 	c.early = nil

@@ -158,7 +158,7 @@ func TestHandoff3270(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// the option is off again: go3270 can ask for it from the start
+	// the option is off again: go-ibmterm can ask for it from the start
 	if c.him[OptTType] || c.askHim[OptTType] {
 		t.Error("TTYPE still on")
 	}
@@ -182,7 +182,7 @@ func TestBinaryKeepsNUL(t *testing.T) {
 
 // TestHandoffContrary: a client that answers our DONT TTYPE with WILL
 // leaves the option off (no new request for its type), and the data it
-// sent while that went on reaches go3270's side, its IAC doubled again.
+// sent while that went on reaches go-ibmterm's side, its IAC doubled again.
 func TestHandoffContrary(t *testing.T) {
 	srv, cli := net.Pipe()
 	defer cli.Close()
