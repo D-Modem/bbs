@@ -71,7 +71,7 @@ and `mariadb` are the options of go-sql-driver (for example `tls=true`,
 
 If the SQLite file does not exist, the BBS makes it (mode 0600).
 
-`bbs config` shows the keys under **System configuration**, below the
+`bbs setup` shows the keys under **System configuration**, below the
 heading **Database**.
 
 ### The old form: one address

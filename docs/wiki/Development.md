@@ -6,13 +6,13 @@ tests cover.
 
 | Path | What it holds |
 |---|---|
-| `cmd/bbs` | the command: `serve`, `check`, `config`, `init`, and the administration commands (`user`, `area`, `file`, `mail`, `fido`, `backup`, `acme`, `ca` and more) |
+| `cmd/bbs` | the command: `serve`, `check`, `setup`, `config`, `init`, and the administration commands (`user`, `area`, `file`, `mail`, `fido`, `backup`, `acme`, `ca` and more) |
 | `internal/server` | listeners, session headers, rlogin, SSH, identification of 3270s and other terminals |
 | `internal/telnet` | the server side of telnet: options, terminal type, window size, the handoff to go-ibmterm |
 | `internal/confedit` | edits bbs.conf as a sysop does by hand, and keeps the comments; the catalog of keys read from bbs.conf.sample (embedded by the root package), and the keys that a reload applies |
 | `internal/sockets` | ports bound as root and given to the BBS: the BBS changes to its user, in the same process |
 | `internal/backup` | backups: the configuration, a database snapshot and the files in one tar.gz; list, prune, restore |
-| `internal/confui` | the configuration menus (sheets of internal/view), for `bbs config` and the sysop's tools: changes are kept until you save them |
+| `internal/confui` | the setup screens (sheets of internal/view), for `bbs setup` and the sysop's tools: changes are kept until you save them |
 | `internal/view` | the description of what the screens show, written one time: menus, tables, messages, forms, panels, drafts |
 | `internal/script` | the sysop's JavaScript (goja): screens of internal/view, the BBS as the caller, kept data, the time limit for computation by a script |
 | `internal/guard` | deny lists, bans, the name filter, the hack log |

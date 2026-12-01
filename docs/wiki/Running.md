@@ -5,7 +5,7 @@ the BBS starts, refer to [Administration](Administration).
 ## First start
 
 ```
-bbs -config /etc/bbs/bbs.conf config    # edit the configuration in its screens (starts from the sample)
+bbs -config /etc/bbs/bbs.conf setup     # edit the configuration in the setup screens (starts from the sample)
 bbs -config /etc/bbs/bbs.conf check     # read the configuration and show its warnings
 bbs -config /etc/bbs/bbs.conf init      # make the database, with two message areas and one file area
 bbs -config /etc/bbs/bbs.conf user add sysop -sysop
@@ -101,7 +101,7 @@ to the user.
 
 If you start other commands as root (`bbs user add`, `bbs init`, `bbs
 backup`), they also stop their root access first. Thus, the database
-stays with the user. `bbs check` and `bbs config` keep root access,
+stays with the user. `bbs check`, `bbs setup` and `bbs config` keep root access,
 because only root can write the configuration file. `bbs backup restore`
 restores files as root. Then it gives them to the user, but not the
 configuration.

@@ -1,4 +1,4 @@
-// Package confui is the configuration screens: menus by what a sysop
+// Package confui is the setup screens: menus by what a sysop
 // thinks of (the board, the system, connections, services, users,
 // maintenance) over bbs.conf's sections and the accounts in the database.
 // Nothing is changed until the sysop saves (F10, or Save and exit on the
@@ -6,7 +6,7 @@
 // written with every comment kept, the accounts' and areas' changes are
 // made, and on a running BBS what may change while callers are on is put
 // in force.  F9 (or Quit without saving) leaves it all as it was.  The
-// same screens run on the console (bbs config) and on the sysop's menu.
+// same screens run on the console (bbs setup) and on the sysop's menu.
 package confui
 
 import (

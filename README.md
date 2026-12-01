@@ -53,7 +53,7 @@ You must have Go 1.26 or later. Then use these commands:
 
 ```
 make                                    # or: go build ./cmd/bbs
-bbs -config /etc/bbs/bbs.conf config    # the configuration screens (begun from the sample)
+bbs -config /etc/bbs/bbs.conf setup     # the setup screens (begun from the sample)
 bbs -config /etc/bbs/bbs.conf check     # the configuration, its warnings
 bbs -config /etc/bbs/bbs.conf init      # the database, with two areas
 bbs -config /etc/bbs/bbs.conf user add sysop -sysop

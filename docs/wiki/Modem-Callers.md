@@ -279,7 +279,7 @@ the API (`PATCH /api/v1/me` with `share_location`). For a user who says
 yes, the BBS keeps the place at each login, with the method (caller ID,
 address, VoIP address) and the date. Sysops see it on the page of the
 user (in the user list, in the user editor of the sysop and in
-`bbs config`) and in the `geo` of the API. If a user stops the share, the
+`bbs setup`) and in the `geo` of the API. If a user stops the share, the
 BBS deletes the kept data immediately. `geoip_users = no` stops the
 question, and stops the records. The BBS asks the question only if it
 has a method to find the place (`geoip` or `phone_country`).

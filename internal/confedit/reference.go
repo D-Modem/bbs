@@ -17,9 +17,9 @@ func Reference(c *Catalog) []byte {
 
 Every section and key of bbs.conf, from the comments in
 [bbs.conf.sample](https://github.com/D-Modem/bbs/blob/HEAD/bbs.conf.sample)
-(the same help the [configuration screens](Configuration#editing-it-the-configuration-screens)
+(the same help the [setup screens](Configuration#editing-it-the-setup-screens)
 show).  **Live** keys take effect when the file is read again
-(` + "`systemctl reload bbs`" + `, or saving in the configuration screens); the
+(` + "`systemctl reload bbs`" + `, or saving in the setup screens); the
 rest when the BBS starts again.  [Configuration](Configuration) says how
 the file is laid out.
 
