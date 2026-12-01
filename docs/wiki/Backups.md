@@ -57,7 +57,7 @@ these steps:
   Delete these items when you know that the restore is correct.
 - It puts an SQLite database in the location of the database.
 - A PostgreSQL, MySQL or MariaDB database must be new and empty
-  (configure it as for `bbs db copy`). The restore copies the database of
+  (prepare it as for `bbs db copy`, and set `[database]` to it). The restore copies the database of
   the archive into it. If the database already has users, the restore
   stops before it unpacks or changes anything. In that case, create a new
   database, set `[database]` to it, and do the restore again.
