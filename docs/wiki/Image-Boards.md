@@ -196,7 +196,8 @@ The BBS reads them itself (it downloads nothing). When you replace the
 file, the BBS reads it again in less than one minute. For example, the
 free file from DB-IP is a monthly download
 (`https://download.db-ip.com/free/dbip-country-lite-YYYY-MM.mmdb.gz`; you
-can use the gzipped file as it is). We checked it against MaxMind's own
+can use the gzipped file as it is, but the BBS then reads all of it into
+memory; a plain file stays on the disk). We checked it against MaxMind's own
 reader, with 200,000 addresses that gave the same result. Its licence
 (CC BY 4.0), as the licence of GeoLite2, asks for a credit:
 `geoip_credit` and `geoip_credit_url` put it at the bottom of each page.

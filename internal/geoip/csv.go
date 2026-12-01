@@ -48,36 +48,9 @@ func readCSV(in io.Reader) (*csvDB, error) {
 			}
 			return nil, err
 		}
-		if len(f) < 3 {
-			continue
-		}
-		start, ok1 := address(strings.TrimSpace(f[0]))
-		end, ok2 := address(strings.TrimSpace(f[1]))
-		if !ok1 || !ok2 {
-			continue
-		}
-		var l Location
-		field := func(i int) string {
-			if i >= len(f) {
-				return ""
-			}
-			s := strings.TrimSpace(f[i])
-			if s == "-" {
-				return ""
-			}
-			return s
-		}
-		if dbipCity(f) {
-			l = Location{Code: field(3), Region: field(4), City: field(5)}
-		} else {
-			l = Location{Code: field(2), Name: field(3)}
-			if len(f) >= 6 {
-				l.Region, l.City = field(4), field(5)
-			}
-		}
-		l.Code = strings.ToUpper(l.Code)
-		if len(l.Code) != 2 || unknown[l.Code] {
-			continue // no place: left a gap
+		start, end, l, ok := parseLine(f)
+		if !ok || !l.valid() {
+			continue // not a range, or no place: left a gap
 		}
 		p, ok := index[l]
 		if !ok {
@@ -98,6 +71,47 @@ func readCSV(in io.Reader) (*csvDB, error) {
 	db.build4(v4)
 	db.build6(v6)
 	return db, nil
+}
+
+// parseLine reads the fields of one line of a CSV: the range's start
+// and end, and its place. ok is false if the line is not a range. The
+// place can be empty or unknown (see Location.valid).
+func parseLine(f []string) (start, end [16]byte, l Location, ok bool) {
+	if len(f) < 3 {
+		return
+	}
+	var ok1, ok2 bool
+	start, ok1 = address(strings.TrimSpace(f[0]))
+	end, ok2 = address(strings.TrimSpace(f[1]))
+	if !ok1 || !ok2 {
+		return
+	}
+	field := func(i int) string {
+		if i >= len(f) {
+			return ""
+		}
+		s := strings.TrimSpace(f[i])
+		if s == "-" {
+			return ""
+		}
+		return s
+	}
+	if dbipCity(f) {
+		l = Location{Code: field(3), Region: field(4), City: field(5)}
+	} else {
+		l = Location{Code: field(2), Name: field(3)}
+		if len(f) >= 6 {
+			l.Region, l.City = field(4), field(5)
+		}
+	}
+	l.Code = strings.ToUpper(l.Code)
+	return start, end, l, true
+}
+
+// valid says whether a CSV line's place is a country: a code of two
+// letters that is not one of the unknown codes.
+func (l Location) valid() bool {
+	return len(l.Code) == 2 && !unknown[l.Code]
 }
 
 type range4 struct {

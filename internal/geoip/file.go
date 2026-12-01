@@ -12,6 +12,8 @@ import (
 // (looked at once a minute at most), as the sysop's updates replace it.
 // The first reading is waited for; later ones are made in the background
 // (a city list takes seconds), the one read before answering meanwhile.
+// When a new reading is in use, the one before is closed after a
+// minute (closeAfter), so that the lookups that use it can end first.
 type File struct {
 	Path string
 	// Log hears of a file that would not be read (nil: nothing is said);
@@ -24,6 +26,9 @@ type File struct {
 	checked time.Time
 	loading bool
 }
+
+// closeAfter is how long a reading that is replaced stays open.
+const closeAfter = time.Minute
 
 // Country is an address's country, as Reader's Country, from the file
 // as it is now.  With no path, or no file there, nothing is known.
@@ -68,7 +73,9 @@ func (f *File) Refresh() {
 			}
 			return
 		}
-		f.reader.Store(r)
+		if old := f.reader.Swap(r); old != nil {
+			time.AfterFunc(closeAfter, func() { old.Close() })
+		}
 	}
 	if f.reader.Load() == nil {
 		load()
