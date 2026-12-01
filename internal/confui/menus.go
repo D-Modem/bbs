@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/D-Modem/bbs/internal/confedit"
+	"github.com/D-Modem/bbs/internal/store"
 	"github.com/D-Modem/bbs/internal/view"
 )
 
@@ -247,7 +248,12 @@ func (e *Editor) stringsPage() page {
 func (e *Editor) systemMenu() page {
 	g := sec("general")
 	return page{title: "System configuration", items: func() []item {
-		out := e.fields(g, "database", "log")
+		out := e.fields(g, "log")
+		out = append(out, heading("Database"))
+		out = append(out, e.fields(sec("database"), store.ConnKeys...)...)
+		if v, _ := e.doc.Get(g, "database"); v != "" { // the old form, while it is set
+			out = append(out, e.field(g, "database"))
+		}
 		out = append(out, heading("File locations"))
 		out = append(out, e.fields(g, "files_dir", "max_file_size", "upload_quota", "zmodem_zstd", "screens_dir", "scripts_dir", "menus_dir")...)
 		out = append(out, e.field(sec("chan"), "dir"), e.field(sec("fido"), "dir"))

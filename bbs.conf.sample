@@ -24,10 +24,10 @@ sysop = Sysop
 ; Under systemd: no User= then.  See docs/wiki/Running.md
 ;user = bbs
 ;group = bbs
-; the database: SQLite's file, or a PostgreSQL, MySQL or MariaDB server (whose
-; password then lives here: keep this file 0640).  bbs db copy moves one
-; into another.  See docs/wiki/Databases.md
-database = /var/lib/bbs/bbs.db
+; the database in one address: the old form.  Use [database] below in its
+; place.  With [database], this key is not used.  A password in the
+; address need not be escaped.  See docs/wiki/Databases.md
+;database = /var/lib/bbs/bbs.db
 ;database = postgres://bbs:PASSWORD@db.example.org/bbs
 ;database = mysql://bbs:PASSWORD@db.example.org:3306/bbs
 ;database = mariadb://bbs:PASSWORD@db.example.org:3306/bbs
@@ -194,6 +194,35 @@ line_speed_ask = no
 ;                        See the wiki's MSN-Classic
 ;   connect = 9600       compuserve: the CONNECT line before Host Name:
 ;                        (telnet: 9600; raw: none, the modem says its own)
+
+; The database: SQLite's file, or a PostgreSQL, MySQL or MariaDB server.
+; Each part has its own key.  Type each value as it is: the BBS escapes
+; the password and the other parts.  A server's password lives here: keep
+; this file 0640.  bbs db copy moves one database into another.  See
+; docs/wiki/Databases.md
+[database]
+; sqlite, postgres, mysql or mariadb
+driver = sqlite
+; the server's name or address (a port after a colon is accepted).  Not
+; for sqlite
+;host = db.example.org
+; the server's port (by default postgres 5432, mysql and mariadb 3306)
+;port = 5432
+; a unix socket in place of host and port: for postgres, its directory;
+; for mysql and mariadb, its path
+;socket = /run/postgresql
+;socket = /run/mysqld/mysqld.sock
+; the login on the server
+;username = bbs
+; the login's password, as it is: any character can be in it, with no
+; escapes (put it in "quotes" only to keep spaces at its ends)
+;password = PASSWORD
+; the name of the database on the server; for sqlite, the file's path
+database = /var/lib/bbs/bbs.db
+;database = bbs
+; more options of the driver: key=value, with spaces between them
+;options = sslmode=require search_path=bbs
+;options = tls=true
 
 ; keeping callers out: a file of addresses and networks refused, one of
 ; names no new user may take (* wildcards), the hack log, and how long an

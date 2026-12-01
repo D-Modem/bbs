@@ -149,11 +149,26 @@ func (e *Editor) areaKeepPage(a *store.Area) page {
 	}}
 }
 
+// databaseAddress is the database the file says: [database]'s parts made
+// into an address, or [general] database (the old form), or bbs.db.
+func (e *Editor) databaseAddress() string {
+	d := sec("database")
+	if drv, _ := e.doc.Get(d, "driver"); drv != "" {
+		c := store.Conn{Driver: drv, Host: e.value(d, "host", ""), Port: e.value(d, "port", ""),
+			Socket: e.value(d, "socket", ""), User: e.value(d, "username", ""), Password: e.value(d, "password", ""),
+			Database: e.value(d, "database", ""), Options: e.value(d, "options", "")}
+		if a, err := c.Address(); err == nil {
+			return a
+		}
+	}
+	return e.value(sec("general"), "database", "bbs.db")
+}
+
 // diskSpace shows what the BBS's files take, and what is free where they
 // are.
 func (e *Editor) diskSpace() error {
 	g := sec("general")
-	db := e.value(g, "database", "bbs.db")
+	db := e.databaseAddress()
 	paths := []struct{ label, path string }{
 		{"File areas", e.value(g, "files_dir", "files")},
 		{"Image boards", e.value(sec("chan"), "dir", imageboard.Defaults().Dir)},

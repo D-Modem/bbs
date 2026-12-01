@@ -14,6 +14,7 @@ the file is laid out.
 |---|---|
 | [`[general]`](#general) | The system: its name, database, log, logins, and what callers see. |
 | [`[listen NAME]`](#listen-name) | A listener: a port (or unix socket) callers come in by, and how their terminals are treated. |
+| [`[database]`](#database) | The database: SQLite's file, or a PostgreSQL, MySQL or MariaDB server. |
 | [`[security]`](#security) | keeping callers out: a file of addresses and networks refused, one of names no new user may take (* wildcards), the hack log, and how long an address throttled for failed logins is banned outright. |
 | [`[event NAME]`](#event-name) | scheduled events: a program (no shell), daily at a time or every N minutes; see the wiki's Sysop tools. |
 | [`[backup]`](#backup) | Backups: this file, the database (a SQLite file, whatever the engine, taken whole at one moment while callers are on) and the files' directories (file areas, image boards, FidoNet, screens, scripts), one archive (bbs-YYYYMMDD-HHMMSS.tar.gz) a backup. |
@@ -77,7 +78,7 @@ The system: its name, database, log, logins, and what callers see.
 | `addresses` |  | yes | how to reach it, for the system info (and @POSTAL@, @PHONE@, @ADDRESSES@): its postal address, the numbers callers dial, and its internet addresses. Examples: `telnet bbs.example.org, ssh bbs.example.org:2222, https://bbs.example.org/`. |
 | `user` |  |  | ; started as root, serve binds its ports (23, 79 ...) and sockets, then runs as this user (and its group, or group; with the user's other groups, for socket_group and docker): what it makes is that user's. Other bbs commands run as root become it too (but check, config, backup restore). Under systemd: no User= then. See docs/wiki/Running.md. Examples: `bbs`. |
 | `group` |  |  | ; started as root, serve binds its ports (23, 79 ...) and sockets, then runs as this user (and its group, or group; with the user's other groups, for socket_group and docker): what it makes is that user's. Other bbs commands run as root become it too (but check, config, backup restore). Under systemd: no User= then. See docs/wiki/Running.md. Examples: `bbs`. |
-| `database` |  |  | the database: SQLite's file, or a PostgreSQL, MySQL or MariaDB server (whose password then lives here: keep this file 0640). bbs db copy moves one into another. See docs/wiki/Databases.md. Examples: `/var/lib/bbs/bbs.db`, `postgres://bbs:PASSWORD@db.example.org/bbs`, `mysql://bbs:PASSWORD@db.example.org:3306/bbs`, `mariadb://bbs:PASSWORD@db.example.org:3306/bbs`. |
+| `database` |  |  | the database in one address: the old form. Use [database] below in its place. With [database], this key is not used. A password in the address need not be escaped. See docs/wiki/Databases.md. Examples: `/var/lib/bbs/bbs.db`, `postgres://bbs:PASSWORD@db.example.org/bbs`, `mysql://bbs:PASSWORD@db.example.org:3306/bbs`, `mariadb://bbs:PASSWORD@db.example.org:3306/bbs`. |
 | `log` |  |  | syslog (daemon facility), stderr, none, or a file. Examples: `syslog`. |
 | `banner` |  | yes | shown before the login (text, or a file) Examples: `Call us at 555-1000, 300 to 33600 bit/s.`. |
 | `banner_file` |  | yes | shown before the login (text, or a file) Examples: `/etc/bbs/banner.txt`. |
@@ -151,6 +152,22 @@ There may be any number of these, each with its own NAME.
 | `tls_key` |  |  | The certificate's private key (PEM); not needed with acme. Examples: `/etc/bbs/key.pem`. |
 | `host_keys` |  |  | SSH listeners: the host key files, by spaces (default: made beside the database the first time). Examples: `/etc/bbs/ssh_host_ed25519_key /etc/bbs/ssh_host_rsa_key`. |
 | `legacy` |  |  | old clients only: CBC ciphers and 1024-bit DH too. Examples: `no`. |
+
+
+## `[database]`
+
+The database: SQLite's file, or a PostgreSQL, MySQL or MariaDB server. Each part has its own key.  Type each value as it is: the BBS escapes the password and the other parts.  A server's password lives here: keep this file 0640.  bbs db copy moves one database into another.  See docs/wiki/Databases.md.
+
+| key | default | live | what it does |
+|---|---|---|---|
+| `driver` |  |  | sqlite, postgres, mysql or mariadb. Examples: `sqlite`. |
+| `host` |  |  | the server's name or address (a port after a colon is accepted). Not for sqlite. Examples: `db.example.org`. |
+| `port` |  |  | the server's port (by default postgres 5432, mysql and mariadb 3306) Examples: `5432`. |
+| `socket` |  |  | a unix socket in place of host and port: for postgres, its directory; for mysql and mariadb, its path. Examples: `/run/postgresql`, `/run/mysqld/mysqld.sock`. |
+| `username` |  |  | the login on the server. Examples: `bbs`. |
+| `password` |  |  | the login's password, as it is: any character can be in it, with no escapes (put it in "quotes" only to keep spaces at its ends) Examples: `PASSWORD`. |
+| `database` |  |  | the name of the database on the server; for sqlite, the file's path. Examples: `/var/lib/bbs/bbs.db`, `bbs`. |
+| `options` |  |  | more options of the driver: key=value, with spaces between them. Examples: `sslmode=require search_path=bbs`, `tls=true`. |
 
 
 ## `[security]`

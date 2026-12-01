@@ -48,7 +48,7 @@ tells if the BBS asks terminals what they are (refer to
 | `[finger]`, `[gopher]`, `[gemini]` | the finger, gopher and Gemini servers | [Finger, gopher and Gemini](Finger-and-Gopher) |
 | `[irc]` | the IRC server for the chat rooms | [IRC](IRC) |
 | `[mrc]` | Multi Relay Chat | [MRC](MRC) |
-| `database` (in `[general]`) | the SQLite file, or a PostgreSQL, MySQL or MariaDB server | [Databases](Databases) |
+| `[database]` | the SQLite file, or a PostgreSQL, MySQL or MariaDB server: driver, host, port or socket, username, password, database | [Databases](Databases) |
 | `[level N]`, `new_user_level`, `validated_level` (in `[general]`) | access levels | [Access levels](Access-Levels) |
 | `[http]` | the HTTP API, its WebSockets, the web forum, the web terminal and metrics | [HTTP API](HTTP-API), [Web forum](Web-Forum) |
 | `[chan]`, `chan` (in `[http]`) | the image boards | [Image boards](Image-Boards) |

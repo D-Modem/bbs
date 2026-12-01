@@ -276,8 +276,10 @@ func (x *db) index(name, table, cols string, unique bool) error {
 // openDB opens a database by its address: a path (SQLite), postgres://
 // or postgresql:// (PostgreSQL, as pgx takes it), mysql://user:pass@host:port/db
 // or mysql:DSN (MySQL, go-sql-driver's form; mariadb: the same, for
-// MariaDB, which is found either way).
+// MariaDB, which is found either way). A user or password in a URL
+// that is not escaped is escaped first (escapeUserinfo).
 func openDB(addr string) (*db, error) {
+	addr = escapeUserinfo(addr)
 	switch {
 	case strings.HasPrefix(addr, "postgres://"), strings.HasPrefix(addr, "postgresql://"):
 		sdb, err := sql.Open("pgx", addr)
@@ -363,6 +365,7 @@ func (s *Store) Engine() string {
 
 // Describe is the database's address without its password, for logs.
 func Describe(addr string) string {
+	addr = escapeUserinfo(addr)
 	if u, err := url.Parse(addr); err == nil && u.User != nil {
 		if _, set := u.User.Password(); set {
 			u.User = url.UserPassword(u.User.Username(), "xxxxx")
