@@ -43,7 +43,7 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 # the sysop's Configuration screen (on the BBS) writes bbs.conf: let it,
 # with /etc/bbs and the file the bbs user's to write.  Without, it shows
-# the file and says what would change, but cannot write it (bbs config, as
+# the file and says what would change, but cannot write it (bbs setup, as
 # root on the console, can)
 #ReadWritePaths=/etc/bbs
 ProtectHome=yes

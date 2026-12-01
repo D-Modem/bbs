@@ -67,8 +67,9 @@ standard error.
 
 ## Editing it: the configuration screens
 
-`bbs -config /etc/bbs/bbs.conf config` opens the setup screens on your
-terminal. Use them to edit the file and the accounts, while the BBS runs
+`bbs -config /etc/bbs/bbs.conf setup` opens the setup screens on your
+terminal. (The old command, `bbs config` without a subcommand, also
+opens them. It shows a warning, because it is deprecated.) Use them to edit the file and the accounts, while the BBS runs
 or not. The same screens are in the [sysop tools](Sysop-Tools) (`F`,
 Configuration). On an ANSI terminal, they look like the BBS setup
 programs of the 1990s:
@@ -221,8 +222,8 @@ The `ProtectSystem=strict` of bbs.service prevents writes to /etc
 by the service. For the Configuration screen inside the BBS to save, give
 the service `ReadWritePaths=/etc/bbs` (a commented line in
 bbs.service, which you put in a drop-in with `systemctl edit bbs`), and
-give the file to the bbs user. `bbs config`
-that runs as root operates in both cases.
+give the file to the bbs user. `bbs setup` and `bbs config`
+that run as root operates in both cases.
 
 > **WARNING: IF THE BBS CAN WRITE ITS CONFIGURATION, ALL SYSOPS CAN MAKE
 > IT RUN COMMANDS.** Doors, events and `page_command` run commands. If you

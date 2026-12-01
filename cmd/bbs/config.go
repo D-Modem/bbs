@@ -21,15 +21,33 @@ import (
 	"github.com/D-Modem/bbs/internal/textui"
 )
 
-// configCmd edits the configuration file: the screens (on this
-// terminal), or a key at a time.
-func configCmd(path string, args []string) {
+// setupHint is what bbs config with no subcommand says: the screens are
+// bbs setup now.
+const setupHint = "bbs config with no subcommand is deprecated: use bbs -config FILE setup"
+
+// setupCmd opens the setup screens (on this terminal) for the
+// configuration file at path. It takes no arguments.
+func setupCmd(path string, args []string) {
 	if path == "" {
-		fatal(errors.New("config: which file? bbs -config FILE config"))
+		fatal(errors.New("setup: which file? bbs -config FILE setup"))
 	}
+	if len(args) != 0 {
+		usage()
+	}
+	configScreens(path)
+}
+
+// configCmd changes the configuration file one key at a time (get, set,
+// unset). With no subcommand, it prints setupHint and opens the setup
+// screens, as it did before bbs setup.
+func configCmd(path string, args []string) {
 	if len(args) == 0 {
-		configScreens(path)
+		fmt.Fprintln(os.Stderr, "warning:", setupHint)
+		setupCmd(path, nil)
 		return
+	}
+	if path == "" {
+		fatal(errors.New("config: which file? bbs -config FILE config get|set|unset ..."))
 	}
 	data, err := os.ReadFile(path)
 	absent := errors.Is(err, os.ErrNotExist)
@@ -104,11 +122,11 @@ func section(s string) confedit.Section {
 	return confedit.Section{}
 }
 
-// configScreens are the configuration screens on this terminal.
+// configScreens opens the setup screens on this terminal.
 func configScreens(path string) {
 	in, out := int(os.Stdin.Fd()), int(os.Stdout.Fd())
 	if !term.IsTerminal(in) || !term.IsTerminal(out) {
-		fatal(errors.New("config: the screens want a terminal (config get, set and unset do not)"))
+		fatal(errors.New("setup: the screens want a terminal (config get, set and unset do not)"))
 	}
 	b := bbs.New(bbs.Defaults(), nil, log.New(io.Discard, "", 0))
 	n, err := b.Enter(&bbs.Caller{Via: "console", Listener: "console"}, nil)

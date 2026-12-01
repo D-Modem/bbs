@@ -1,9 +1,10 @@
 // Command bbs is a bulletin board system for telnet, TN3270 and modem
 // callers.
 //
+//	bbs -config FILE setup             the setup screens (on this terminal)
 //	bbs [-config FILE] [serve]         answer callers
 //	bbs [-config FILE] check           check the configuration
-//	bbs -config FILE config [get|set|unset SECTION KEY [VALUE]]   edit it
+//	bbs -config FILE config get|set|unset SECTION KEY [VALUE]   edit one key
 //	bbs [-config FILE] backup [list | restore ARCHIVE -yes]
 //	bbs [-config FILE] init            make the database, with a first area
 //	bbs [-config FILE] user add NAME [-sysop]
@@ -98,9 +99,9 @@ import (
 // usage prints the commands and exits 2.
 func usage() {
 	fmt.Fprint(os.Stderr, `usage:
+  bbs -config FILE setup                          the setup screens (on this terminal)
   bbs [-config FILE] [serve]         answer callers
   bbs [-config FILE] check           check the configuration
-  bbs -config FILE config                         the configuration screens (on this terminal)
   bbs -config FILE config get SECTION [KEY]       a section's keys, or a key's value
   bbs -config FILE config set SECTION KEY VALUE   (SECTION: general, "listen telnet" ...)
   bbs -config FILE config unset SECTION KEY       checked as the BBS would read it; kill -HUP
@@ -191,17 +192,21 @@ func usage() {
 	os.Exit(2)
 }
 
-// main reads the configuration (but for config, which may be putting a bad
-// one right) and runs the command, serve when none; as root with a user =,
+// main reads the configuration (but for setup and config, which may be
+// putting a bad one right) and runs the command, serve when none; as root with a user =,
 // any command but serve, check and backup restore gives up root first.
 func main() {
 	configPath := flag.String("config", "", "the configuration file (none: the defaults)")
 	flag.Usage = usage
 	flag.Parse()
 	args := flag.Args()
-	if len(args) > 0 && args[0] == "config" {
+	if len(args) > 0 && (args[0] == "setup" || args[0] == "config") {
 		// before the file is read: it may be one to put right
-		configCmd(*configPath, args[1:])
+		if args[0] == "setup" {
+			setupCmd(*configPath, args[1:])
+		} else {
+			configCmd(*configPath, args[1:])
+		}
 		return
 	}
 

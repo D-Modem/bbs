@@ -188,7 +188,7 @@ which is the far end of their PPP link.
 One port cannot be on all addresses and also on its own IP. If one front
 end has `https_address = 192.168.77.11:443`, give the other front ends
 their own IP also (not `:443`). `bbs check` refuses the mix. The
-configuration editor (`bbs config`, and the menu of the sysop) does not
+configuration editor (`bbs setup`, and the menu of the sysop) does not
 accept an edit that makes it: it puts back the old value and shows the
 reason. The editor has the DNS server under Internet services, "DNS for
 callers".

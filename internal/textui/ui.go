@@ -398,7 +398,7 @@ func (s *session) HoldIdle() func() {
 }
 
 // Console is the screens on a terminal of the machine's own, with no
-// login: for bbs config's screens (internal/confui), which want a
+// login: for bbs setup's screens (internal/confui), which want a
 // view.UI and nothing of a caller's.
 func Console(b *bbs.BBS, n *bbs.Node, t *Term) view.UI {
 	t.PausePrompt = "[Press a key]"

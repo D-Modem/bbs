@@ -101,7 +101,7 @@ to the user.
 
 If you start other commands as root (`bbs user add`, `bbs init`, `bbs
 backup`), they also stop their root access first. Thus, the database
-stays with the user. `bbs check` and `bbs config` keep root access,
+stays with the user. `bbs check`, `bbs setup` and `bbs config` keep root access,
 because only root can write the configuration file. `bbs backup restore`
 restores files as root. Then it gives them to the user, but not the
 configuration.
