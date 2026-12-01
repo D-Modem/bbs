@@ -85,6 +85,9 @@ type Server struct {
 	limits  map[string]*bucket
 	streams map[int64][]*bbs.Node // a token's open streams' nodes
 	perIP   map[string]int
+	// proxyWarn logs once that web-terminal logins are not throttled per
+	// caller behind a proxy that is not trusted
+	proxyWarn sync.Once
 }
 
 // Token is a token's secret, and its hash as stored.

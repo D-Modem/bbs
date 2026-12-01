@@ -141,7 +141,7 @@ func (b *BBS) RelayPrivate(user string, e Event) int {
 		e.Time = time.Now()
 	}
 	e.Kind = Private
-	e.Text = Clean(e.Text, 2*MaxChatLine)
+	cleanRemote(&e)
 	b.mu.Lock()
 	var ns []*Node
 	for _, n := range b.nodes {
@@ -162,7 +162,7 @@ func (b *BBS) RelayEvent(e Event) {
 	if e.Time.IsZero() {
 		e.Time = time.Now()
 	}
-	e.Text = Clean(e.Text, 2*MaxChatLine)
+	cleanRemote(&e)
 	h := b.hub()
 	h.mu.Lock()
 	r := h.rooms[e.Room]
@@ -188,7 +188,7 @@ func (b *BBS) RelayTo(room, user string, e Event) {
 	if e.Time.IsZero() {
 		e.Time = time.Now()
 	}
-	e.Text = Clean(e.Text, 2*MaxChatLine)
+	cleanRemote(&e)
 	for _, m := range b.RoomMembers(room) {
 		if m.Name == user {
 			if n := b.node(m.Node); n != nil {
@@ -196,4 +196,16 @@ func (b *BBS) RelayTo(room, user string, e Event) {
 			}
 		}
 	}
+}
+
+// cleanRemote makes the parts of an event from a chat network safe to show
+// on a local terminal: its text and the names in it (sender, handle, IRC
+// mask, target) have no control characters.  Remote servers send these
+// names, so the BBS does not trust them.
+func cleanRemote(e *Event) {
+	e.Text = Clean(e.Text, 2*MaxChatLine)
+	e.From = Clean(e.From, MaxChatLine)
+	e.Handle = Clean(e.Handle, MaxChatLine)
+	e.Mask = Clean(e.Mask, MaxChatLine)
+	e.Target = Clean(e.Target, MaxChatLine)
 }

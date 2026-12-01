@@ -509,9 +509,9 @@ func (c *Client) handle(m Message) {
 	}
 	// to one of ours: a private message, or the server's answer
 	if u, ok := c.localName(m.ToUser); ok {
-		from := m.FromUser
+		from := SanitizeName(m.FromUser)
 		if m.FromSite != "" {
-			from += "@" + m.FromSite
+			from += "@" + SanitizeName(m.FromSite)
 		}
 		if m.FromUser == "SERVER" {
 			from = "MRC"
@@ -557,7 +557,7 @@ func (c *Client) handle(m Message) {
 		}
 		return
 	}
-	from := m.FromUser + "@" + m.FromSite
+	from := SanitizeName(m.FromUser) + "@" + SanitizeName(m.FromSite)
 	e := bbs.Event{Kind: bbs.Said, From: from, Text: text}
 	if rest, ok := strings.CutPrefix(text, "* "); ok {
 		// |15* |13name does something
