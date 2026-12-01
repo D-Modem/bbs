@@ -243,7 +243,7 @@ func (s *Section) Int(key string, def, min, max int) (int, error) {
 	if v == "" {
 		return def, nil
 	}
-	n, err := strconv.ParseInt(v, 0, strconv.IntSize)
+	n, err := strconv.ParseInt(v, 0, 64)
 	if err != nil || n < int64(min) || n > int64(max) {
 		return 0, fmt.Errorf("%s: %q is not a number from %d to %d", key, v, min, max)
 	}
