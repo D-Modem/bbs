@@ -219,12 +219,30 @@ geoip_credit_url = https://db-ip.com
 
 The free city database of DB-IP is a monthly download
 (`https://download.db-ip.com/free/dbip-city-lite-YYYY-MM.mmdb.gz`, 60 MB).
-It can stay gzipped. It uses about 120 MB of memory. Its CSV version (86
-MB gzipped, 7.8 million ranges) uses 135 MB and about 15 seconds to
-read. The `.mmdb` loads immediately. The BBS reads the file when it
-starts, not at the first call. If you replace the file, the BBS reads it
-again in the background within one minute. The old file answers during
-that time.
+Unzip it to use less memory:
+
+| File | Memory | Time to open |
+|---|---|---|
+| `.mmdb`, not gzipped (127 MB) | about 15 MB | immediately |
+| CSV, not gzipped (690 MB, 7.8 million ranges) | about 16 MB | about 5 seconds |
+| `.mmdb`, gzipped (60 MB) | about 130 MB | about 2 seconds |
+| CSV, gzipped (86 MB) | about 135 MB | about 15 seconds |
+
+The BBS keeps a plain (not gzipped) file open, and reads from the disk
+only the parts that a lookup needs. It keeps the most recent parts in a
+cache of 4 MB. For a CSV, it reads the file one time when it opens it,
+and keeps an index of about 6 MB. A lookup takes about 25 microseconds.
+The BBS cannot read a gzipped file at a given position, thus it reads a
+gzipped file into memory. It also reads a CSV into memory if the ranges
+are not in order of their addresses, or if they overlap.
+
+The BBS reads the file when it starts, not at the first call. If you
+replace the file, the BBS reads it again in the background within one
+minute. The old file answers during that time, and the BBS closes it one
+minute after the new file is in use. Replace the file with a new file (a
+move or a rename), not by writing over it. If you write over the file
+while the BBS uses it, lookups can find no place until the BBS reads the
+file again. The BBS does not stop.
 
 We checked the reader against the reader of MaxMind on the city database
 of DB-IP of October 2026, in the two formats. It gave the same country,

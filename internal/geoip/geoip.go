@@ -28,6 +28,8 @@ import (
 type Reader struct {
 	mmdb *mmdb
 	csv  *csvDB
+	disk *csvFile
+	f    *os.File // the open file that lookups read (nil: all is in memory)
 }
 
 // Location is where an address is, as far as the database says.
@@ -38,19 +40,29 @@ type Location struct {
 	City   string // ("": not said)
 }
 
-// maxFile is the largest MaxMind DB read (a City database is some 130 MB;
-// CSVs stream, and are kept smaller than they are).
+// maxFile is the largest gzipped MaxMind DB that Open reads into memory
+// (a City database is some 130 MB). A plain (not gzipped) file has no
+// limit, because Open does not read it into memory.
 const maxFile = 512 << 20
 
-// Open reads a database file: a MaxMind DB (read whole), or a CSV of
-// ranges (read as it streams in, for a city list's millions of lines),
-// either gzipped or not.
+// Open opens a database file: a MaxMind DB, or a CSV of ranges.
+//
+// A plain file stays on the disk. Open keeps the file open, and each
+// lookup reads only the parts of the file that it needs. For a CSV,
+// Open reads the file one time and keeps a small index of it in memory.
+// A CSV that is not in order of addresses is read into memory, as is a
+// gzipped file (a gzipped file cannot be read at a given position).
 func Open(path string) (*Reader, error) {
-	f, err := os.Open(path)
+	f, err := openShared(path)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	keep := false
+	defer func() {
+		if !keep {
+			f.Close()
+		}
+	}()
 	b := bufio.NewReaderSize(f, 64<<10)
 	gzipped := false
 	if magic, _ := b.Peek(2); bytes.Equal(magic, []byte{0x1f, 0x8b}) {
@@ -67,34 +79,63 @@ func Open(path string) (*Reader, error) {
 		return nil, fmt.Errorf("%s: empty", path)
 	}
 	if text(head) {
+		if !gzipped {
+			db, err := indexCSV(f)
+			if err == nil {
+				keep = true
+				return &Reader{disk: db, f: f}, nil
+			}
+			if err != errUnsorted {
+				return nil, fmt.Errorf("%s: %w", path, err)
+			}
+			// Not in order: read it into memory, from the start.
+			b = bufio.NewReaderSize(io.NewSectionReader(f, 0, 1<<62), 64<<10)
+		}
 		db, err := readCSV(b)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
 		return &Reader{csv: db}, nil
 	}
-	var data []byte
+	var p *pager
 	if gzipped {
-		data, err = io.ReadAll(io.LimitReader(b, maxFile+1))
-	} else if fi, serr := f.Stat(); serr == nil && fi.Size() > maxFile {
-		data = make([]byte, maxFile+1)
+		data, err := io.ReadAll(io.LimitReader(b, maxFile+1))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		if len(data) > maxFile {
+			return nil, fmt.Errorf("%s: bigger than %d MB", path, maxFile>>20)
+		}
+		p = memPager(data)
 	} else {
-		data, err = os.ReadFile(path)
+		fi, err := f.Stat()
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		if uint64(fi.Size()) > uint64(^uint(0)>>1) {
+			return nil, fmt.Errorf("%s: too big", path)
+		}
+		p = filePager(f, uint(fi.Size()))
 	}
+	m, err := openMMDB(p)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if len(data) > maxFile {
-		return nil, fmt.Errorf("%s: bigger than %d MB", path, maxFile>>20)
+	r := &Reader{mmdb: m}
+	if !gzipped {
+		keep = true
+		r.f = f
 	}
-	if !bytes.Contains(data[max(0, len(data)-128<<10):], metaMarker) {
-		return nil, fmt.Errorf("%s: not a MaxMind DB, nor a CSV of ranges (start,end,country)", path)
+	return r, nil
+}
+
+// Close closes the database file, if the reader keeps one open. After
+// Close, lookups find nothing.
+func (r *Reader) Close() error {
+	if r == nil || r.f == nil {
+		return nil
 	}
-	m, err := openMMDB(data)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	return &Reader{mmdb: m}, nil
+	return r.f.Close()
 }
 
 // text says whether the start of a file is text (a CSV), not a MaxMind
@@ -129,6 +170,8 @@ func (r *Reader) Lookup(ip net.IP) (Location, bool) {
 			return l, false
 		}
 		l = locationOf(v)
+	} else if r.disk != nil {
+		l = r.disk.lookup(ip)
 	} else {
 		l = r.csv.lookup(ip)
 	}
@@ -207,77 +250,94 @@ func Flag(code string) string {
 var metaMarker = []byte("\xab\xcd\xefMaxMind.com")
 
 type mmdb struct {
-	tree       []byte
-	data       []byte
+	p          *pager // the file: the search tree is at its start
+	data       decoder
 	nodeCount  uint
 	recordSize uint
 	ipVersion  uint
 	ipv4Start  uint // the node the IPv4 addresses begin at, in an IPv6 tree
 }
 
-// openMMDB reads a MaxMind DB held whole in b: its metadata, after the
-// last marker, says the search tree's size and record size, which are
-// checked against b. The mmdb keeps b's tree and data sections, and in an
-// IPv6 tree the node IPv4 begins at.
-func openMMDB(b []byte) (*mmdb, error) {
-	at := bytes.LastIndex(b, metaMarker)
-	if at < 0 {
-		return nil, errors.New("not a MaxMind DB")
+// metaSearch is how far from the end of a MaxMind DB its metadata can
+// start.
+const metaSearch = 128 << 10
+
+// openMMDB opens the MaxMind DB that p reads. It reads the metadata
+// after the last marker, in the end of the file. The metadata gives the
+// size of the search tree and of its records, which openMMDB checks
+// against the size of the file. In an IPv6 tree, it also finds the node
+// where IPv4 starts.
+func openMMDB(p *pager) (*mmdb, error) {
+	tailAt := p.size - min(p.size, metaSearch)
+	tail, err := p.readNew(tailAt, p.size-tailAt)
+	if err != nil {
+		return nil, err
 	}
-	d := decoder{buf: b[at+len(metaMarker):]}
+	i := bytes.LastIndex(tail, metaMarker)
+	if i < 0 {
+		return nil, errors.New("not a MaxMind DB, nor a CSV of ranges (start,end,country)")
+	}
+	at := tailAt + uint(i)
+	meta := tail[i+len(metaMarker):]
+	d := decoder{p: memPager(meta), size: uint(len(meta))}
 	mv, _, err := d.decode(0, 0)
 	if err != nil {
 		return nil, fmt.Errorf("its metadata: %w", err)
 	}
-	meta, ok := mv.(map[string]any)
+	mm, ok := mv.(map[string]any)
 	if !ok {
 		return nil, errors.New("its metadata is not a map")
 	}
 	num := func(k string) uint {
-		v, _ := meta[k].(uint64)
+		v, _ := mm[k].(uint64)
 		return uint(v)
 	}
-	m := &mmdb{nodeCount: num("node_count"), recordSize: num("record_size"), ipVersion: num("ip_version")}
+	m := &mmdb{p: p, nodeCount: num("node_count"), recordSize: num("record_size"), ipVersion: num("ip_version")}
 	if m.recordSize != 24 && m.recordSize != 28 && m.recordSize != 32 {
 		return nil, fmt.Errorf("a record size of %d", m.recordSize)
 	}
 	if m.ipVersion != 4 && m.ipVersion != 6 {
 		return nil, fmt.Errorf("IP version %d", m.ipVersion)
 	}
-	treeSize := m.nodeCount * m.recordSize / 4
-	if treeSize+16 > uint(at) || m.nodeCount == 0 {
+	if m.nodeCount == 0 || m.nodeCount > at {
 		return nil, errors.New("its search tree is bigger than it is")
 	}
-	m.tree = b[:treeSize]
-	m.data = b[treeSize+16 : at]
+	treeSize := m.nodeCount * m.recordSize / 4
+	if treeSize+16 > at {
+		return nil, errors.New("its search tree is bigger than it is")
+	}
+	m.data = decoder{p: p, base: treeSize + 16, size: at - treeSize - 16}
 	if m.ipVersion == 6 {
 		// IPv4 is ::a.b.c.d: 96 zero bits in
 		node := uint(0)
 		for i := 0; i < 96 && node < m.nodeCount; i++ {
-			node = m.record(node, 0)
+			if node, err = m.record(node, 0); err != nil {
+				return nil, err
+			}
 		}
 		m.ipv4Start = node
 	}
 	return m, nil
 }
 
-// record is a node's left (0) or right (1) record.
-func (m *mmdb) record(node, bit uint) uint {
+// record returns the left (bit 0) or right (bit 1) record of a node.
+func (m *mmdb) record(node, bit uint) (uint, error) {
+	n := m.recordSize / 4 // the bytes in a node
+	b, err := m.p.read(node*n, n)
+	if err != nil {
+		return 0, err
+	}
 	switch m.recordSize {
 	case 24:
-		o := node*6 + bit*3
-		b := m.tree[o : o+3]
-		return uint(b[0])<<16 | uint(b[1])<<8 | uint(b[2])
+		b = b[bit*3:]
+		return uint(b[0])<<16 | uint(b[1])<<8 | uint(b[2]), nil
 	case 28:
-		o := node * 7
-		b := m.tree[o : o+7]
 		if bit == 0 {
-			return uint(b[3]&0xf0)<<20 | uint(b[0])<<16 | uint(b[1])<<8 | uint(b[2])
+			return uint(b[3]&0xf0)<<20 | uint(b[0])<<16 | uint(b[1])<<8 | uint(b[2]), nil
 		}
-		return uint(b[3]&0x0f)<<24 | uint(b[4])<<16 | uint(b[5])<<8 | uint(b[6])
+		return uint(b[3]&0x0f)<<24 | uint(b[4])<<16 | uint(b[5])<<8 | uint(b[6]), nil
 	default:
-		o := node*8 + bit*4
-		return uint(binary.BigEndian.Uint32(m.tree[o : o+4]))
+		return uint(binary.BigEndian.Uint32(b[bit*4:])), nil
 	}
 }
 
@@ -297,8 +357,11 @@ func (m *mmdb) lookup(ip net.IP) (any, error) {
 	} else {
 		bits = ip.To16()
 	}
+	var err error
 	for i := 0; i < len(bits)*8 && node < m.nodeCount; i++ {
-		node = m.record(node, uint(bits[i/8]>>(7-i%8)&1))
+		if node, err = m.record(node, uint(bits[i/8]>>(7-i%8)&1)); err != nil {
+			return nil, err
+		}
 	}
 	switch {
 	case node == m.nodeCount:
@@ -307,78 +370,94 @@ func (m *mmdb) lookup(ip net.IP) (any, error) {
 		return nil, errors.New("the search tree ends in a node")
 	}
 	off := node - m.nodeCount - 16
-	if off >= uint(len(m.data)) {
+	if off >= m.data.size {
 		return nil, errors.New("a record past the data")
 	}
-	d := decoder{buf: m.data}
-	v, _, err := d.decode(off, 0)
+	v, _, err := m.data.decode(off, 0)
 	return v, err
 }
 
-// decoder reads the MaxMind DB data section's values.
-type decoder struct{ buf []byte }
+// decoder reads the values of a MaxMind DB section (the data, or the
+// metadata). The section is size bytes at offset base of p. Offsets
+// that decode takes are from the start of the section.
+type decoder struct {
+	p    *pager
+	base uint
+	size uint
+}
 
 var errData = errors.New("the data is broken")
 
 const maxDepth = 32
 
+// at returns n bytes at offset off of the section, or errData if they
+// are not all in it.
+func (d decoder) at(off, n uint) ([]byte, error) {
+	if off > d.size || n > d.size-off {
+		return nil, errData
+	}
+	return d.p.read(d.base+off, n)
+}
+
 // decode reads the value at off: it, and where the next begins.
 func (d decoder) decode(off uint, depth int) (any, uint, error) {
-	if depth > maxDepth || off >= uint(len(d.buf)) {
+	if depth > maxDepth {
 		return nil, 0, errData
 	}
-	ctrl := d.buf[off]
+	b, err := d.at(off, 1)
+	if err != nil {
+		return nil, 0, err
+	}
+	ctrl := b[0]
 	off++
 	typ := uint(ctrl >> 5)
 	if typ == 1 { // a pointer
 		ss, vvv := uint(ctrl>>3&3), uint(ctrl&7)
 		n := ss + 1
-		if off+n > uint(len(d.buf)) {
-			return nil, 0, errData
+		b, err := d.at(off, n)
+		if err != nil {
+			return nil, 0, err
 		}
 		var p uint
 		switch ss {
 		case 0:
-			p = vvv<<8 | uint(d.buf[off])
+			p = vvv<<8 | uint(b[0])
 		case 1:
-			p = (vvv<<16 | uint(d.buf[off])<<8 | uint(d.buf[off+1])) + 2048
+			p = (vvv<<16 | uint(b[0])<<8 | uint(b[1])) + 2048
 		case 2:
-			p = (vvv<<24 | uint(d.buf[off])<<16 | uint(d.buf[off+1])<<8 | uint(d.buf[off+2])) + 526336
+			p = (vvv<<24 | uint(b[0])<<16 | uint(b[1])<<8 | uint(b[2])) + 526336
 		default:
-			p = uint(binary.BigEndian.Uint32(d.buf[off : off+4]))
+			p = uint(binary.BigEndian.Uint32(b))
 		}
 		v, _, err := d.decode(p, depth+1)
 		return v, off + n, err
 	}
 	if typ == 0 { // extended
-		if off >= uint(len(d.buf)) {
-			return nil, 0, errData
+		b, err := d.at(off, 1)
+		if err != nil {
+			return nil, 0, err
 		}
-		typ = 7 + uint(d.buf[off])
+		typ = 7 + uint(b[0])
 		off++
 	}
 	size := uint(ctrl & 0x1f)
 	if size >= 29 {
 		n := size - 28
-		if off+n > uint(len(d.buf)) {
-			return nil, 0, errData
+		b, err := d.at(off, n)
+		if err != nil {
+			return nil, 0, err
 		}
 		switch size {
 		case 29:
-			size = 29 + uint(d.buf[off])
+			size = 29 + uint(b[0])
 		case 30:
-			size = 285 + (uint(d.buf[off])<<8 | uint(d.buf[off+1]))
+			size = 285 + (uint(b[0])<<8 | uint(b[1]))
 		default:
-			size = 65821 + (uint(d.buf[off])<<16 | uint(d.buf[off+1])<<8 | uint(d.buf[off+2]))
+			size = 65821 + (uint(b[0])<<16 | uint(b[1])<<8 | uint(b[2]))
 		}
 		off += n
 	}
-	bytesOf := func() ([]byte, error) {
-		if off+size > uint(len(d.buf)) {
-			return nil, errData
-		}
-		return d.buf[off : off+size], nil
-	}
+	bytesOf := func() ([]byte, error) { return d.at(off, size) }
 	switch typ {
 	case 2, 4: // a string, bytes
 		b, err := bytesOf()
@@ -390,18 +469,24 @@ func (d decoder) decode(off uint, depth int) (any, uint, error) {
 		}
 		return append([]byte(nil), b...), off + size, nil
 	case 3, 15: // a double, a float
-		b, err := bytesOf()
-		if err != nil || (typ == 3 && size != 8) || (typ == 15 && size != 4) {
+		if (typ == 3 && size != 8) || (typ == 15 && size != 4) {
 			return nil, 0, errData
+		}
+		b, err := bytesOf()
+		if err != nil {
+			return nil, 0, err
 		}
 		if typ == 3 {
 			return math.Float64frombits(binary.BigEndian.Uint64(b)), off + size, nil
 		}
 		return float64(math.Float32frombits(binary.BigEndian.Uint32(b))), off + size, nil
 	case 5, 6, 8, 9, 10: // unsigned (and signed 32) integers
-		b, err := bytesOf()
-		if err != nil || size > 16 {
+		if size > 16 {
 			return nil, 0, errData
+		}
+		b, err := bytesOf()
+		if err != nil {
+			return nil, 0, err
 		}
 		var v uint64
 		for _, c := range b {
