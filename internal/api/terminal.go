@@ -119,6 +119,9 @@ func (s *Server) terminalWS(w http.ResponseWriter, r *http.Request) {
 	host := hostOf(r)
 	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() && len(s.S.TrustedProxies) == 0 {
 		host = "" // a proxy in front, not trusted to say whose: as a modem server's, not throttled as one
+		s.proxyWarn.Do(func() {
+			s.B.Log.Printf("web terminal: callers come from a loopback proxy and trusted_proxies is not set; login throttling per source is off for the web terminal")
+		})
 	}
 	if err := s.Terminal(nc, r.RemoteAddr, host, cols, rows); err != nil {
 		s.B.Log.Printf("web terminal %s: %v", r.RemoteAddr, err)

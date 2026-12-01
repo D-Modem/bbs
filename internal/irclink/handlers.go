@@ -21,6 +21,10 @@ func (h *Hub) newUser(l *link, src, nick, ts, umodes, ident, host, ip, uid, acco
 	if s == nil || s.link != l || h.users[uid] != nil || len(uid) != 9 || uid[:3] != s.sid {
 		return
 	}
+	if !linkNick(nick) {
+		l.send(h.me.sid, "KILL", uid, h.me.name+" (Bad nickname)")
+		return
+	}
 	t, _ := strconv.ParseInt(ts, 10, 64)
 	u := &user{uid: uid, nick: nick, ts: t, umodes: umodes, ident: ident, host: host, ip: ip, real: real,
 		account: account, srv: s, since: time.Now()}
@@ -43,10 +47,37 @@ func (h *Hub) newUser(l *link, src, nick, ts, umodes, ident, host, ip, uid, acco
 	h.forward(l, raw)
 }
 
+// linkNick reports whether a nick from a linked server is made of the
+// IRC nick characters only (RFC 2812: a letter or one of []\`_^{|} first,
+// then also digits and '-'), at most maxLinkNick bytes.  A nick with other
+// bytes (control characters, spaces) is not shown to BBS users.
+func linkNick(nick string) bool {
+	if nick == "" || len(nick) > maxLinkNick {
+		return false
+	}
+	for i := 0; i < len(nick); i++ {
+		c := nick[i]
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', strings.IndexByte("[]\\`_^{|}", c) >= 0:
+		case i > 0 && (c >= '0' && c <= '9' || c == '-'):
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// maxLinkNick is the longest nick taken from a linked server.
+const maxLinkNick = 64
+
 // nickChange is NICK from a user, by the same rules.
 func (h *Hub) nickChange(l *link, src, nick, ts, raw string) {
 	u := h.users[src]
 	if u == nil || u.local != "" || nick == "" {
+		return
+	}
+	if !linkNick(nick) {
+		h.killUser(u, nil, "Bad nickname")
 		return
 	}
 	t, _ := strconv.ParseInt(ts, 10, 64)
