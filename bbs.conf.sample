@@ -20,7 +20,7 @@ sysop = Sysop
 ;; started as root, serve binds its ports (23, 79 ...) and sockets, then
 ; runs as this user (and its group, or group; with the user's other groups,
 ; for socket_group and docker): what it makes is that user's.  Other bbs
-; commands run as root become it too (but check, config, backup restore).
+; commands run as root become it too (but check, setup, config, backup restore).
 ; Under systemd: no User= then.  See docs/wiki/Running.md
 ;user = bbs
 ;group = bbs

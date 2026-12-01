@@ -40,6 +40,7 @@ nav:
     - "Sixel graphics": Sixel-Graphics.md
     - "PETSCII and RIP": PETSCII-and-RIP.md
     - "Terminal identification": Terminal-Identification.md
+    - "CompuServe": CompuServe.md
   - Features:
     - "Message areas": Message-Areas.md
     - "Writing messages": Writing-Messages.md
@@ -47,15 +48,20 @@ nav:
     - "Files and FTP": Files-and-FTP.md
     - "File transfers": File-Transfers.md
     - "Doors": Doors.md
+    - "E-mail": E-mail.md
     - "Newsgroups and NNTP": Newsgroups-and-NNTP.md
     - "FidoNet": FidoNet.md
     - "Chat and paging": Chat-and-Paging.md
     - "IRC": IRC.md
     - "IRC server linking": IRC-Linking.md
     - "AIM and ICQ": AIM-and-ICQ.md
+    - "AOL clients": AOL.md
     - "MSN Messenger": MSN-Messenger.md
+    - "MSN Classic (1995)": MSN-Classic.md
+    - "MSN 2.x (1996)": MSN-2.md
     - "Yahoo! Messenger": Yahoo-Messenger.md
     - "MRC": MRC.md
+    - "News, weather and quotes": News-Weather-and-Quotes.md
     - "Finger, gopher and Gemini": Finger-and-Gopher.md
     - "Time: NTP, NTS and PTP": Time.md
     - "DNS for callers": DNS.md

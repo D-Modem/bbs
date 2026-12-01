@@ -1,12 +1,12 @@
-// Command bbs is a bulletin board system for telnet, TN3270 and modem
-// callers.
+// Command bbs is a bulletin board system for telnet, SSH, TN3270, TN5250
+// and modem callers.
 //
 //	bbs -config FILE setup             the setup screens (on this terminal)
 //	bbs [-config FILE] [serve]         answer callers
 //	bbs [-config FILE] check           check the configuration
 //	bbs -config FILE config get|set|unset SECTION KEY [VALUE]   edit one key
 //	bbs [-config FILE] backup [list | restore ARCHIVE -yes]
-//	bbs [-config FILE] init            make the database, with a first area
+//	bbs [-config FILE] init            make the database, with two message areas and a file area
 //	bbs [-config FILE] user add NAME [-sysop]
 //	bbs [-config FILE] user passwd|lock|unlock|sysop|unsysop|del NAME
 //	bbs [-config FILE] user list
@@ -35,7 +35,7 @@
 //	bbs [-config FILE] filearea del|list [NAME]
 //	bbs [-config FILE] filearea echo AREA TAG|-
 //	bbs [-config FILE] filearea group AREA GROUP|-
-//	bbs [-config FILE] file add AREA PATH [DESCRIPTION] [-as NAME]
+//	bbs [-config FILE] file add AREA PATH [DESCRIPTION]
 //	bbs [-config FILE] file list AREA
 //	bbs [-config FILE] file del AREA NAME
 //	bbs [-config FILE] chan board add|set|list|del ... | chan ban add|list|del ...
@@ -109,7 +109,7 @@ func usage() {
   bbs [-config FILE] backup                         a backup now: the configuration, database, files ([backup])
   bbs [-config FILE] backup list                    the backups there are
   bbs [-config FILE] backup restore ARCHIVE -yes    put one back, the BBS stopped (what is there renamed aside)
-  bbs [-config FILE] init            make the database, with a first area
+  bbs [-config FILE] init            make the database, with two message areas and a file area
   bbs [-config FILE] user add NAME [-sysop]
   bbs [-config FILE] user passwd|lock|unlock|sysop|unsysop|del NAME
   bbs [-config FILE] user list

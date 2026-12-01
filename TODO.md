@@ -103,7 +103,7 @@ layer between a door and a 3270 can show the doors:
   save/restore cursor, and answers to `ESC[6n`. Many doors use this request
   to detect ANSI. At intervals of about 50 ms, the changed cells go to
   the 3270 as SBA/SA orders and characters (Write with keyboard restore).
-  go3270-sec already has the raw writes, the query replies and Load PS.
+  go-ibmterm already has the raw writes, the query replies and Load PS.
 - **Characters.**  ASCII and Latin-1 letters are in EBCDIC CP037. CP437
   has more characters than these: box drawing (single, double and mixed),
   ░▒▓█ ▀▄▌▐, ☺♥♦♣♠•◘○ and arrows. These are about 70 glyphs. They go in
