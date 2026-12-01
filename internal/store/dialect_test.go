@@ -51,6 +51,7 @@ func TestAddresses(t *testing.T) {
 		"mariadb://bbs:secret@db/bbs":           "mariadb://bbs:xxxxx@db/bbs",
 		"mariadb:bbs:secret@tcp(db:3306)/bbs":   "mariadb:bbs:xxxxx@tcp(db:3306)/bbs",
 		"/var/lib/bbs/bbs.db":                   "/var/lib/bbs/bbs.db",
+		"postgres://bbs@db/bbs?password=secret": "postgres://bbs@db/bbs?password=xxxxx",
 	} {
 		if got := Describe(addr); !strings.HasPrefix(got, want) || strings.Contains(got, "secret") {
 			t.Errorf("%s: %s", addr, got)

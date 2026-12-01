@@ -70,8 +70,9 @@ func startTime(ctx context.Context, b *bbs.BBS, t *server.TimeSettings, lg *log.
 		run("ntp", func() error { return s.Serve(ctx, c) })
 		if k := t.NTS; k != nil {
 			_, p, _ := net.SplitHostPort(n.Address)
-			np, _ := strconv.Atoi(p)
-			ke := &timesync.KEServer{CertFile: k.CertFile, KeyFile: k.KeyFile, NTPHost: k.NTPHost, NTPPort: np, Keys: s.Keys}
+			// a port is 16 bits
+			np, _ := strconv.ParseUint(p, 10, 16)
+			ke := &timesync.KEServer{CertFile: k.CertFile, KeyFile: k.KeyFile, NTPHost: k.NTPHost, NTPPort: int(np), Keys: s.Keys}
 			tc, err := ke.TLSConfig()
 			if err != nil {
 				return fmt.Errorf("nts: %w", err)

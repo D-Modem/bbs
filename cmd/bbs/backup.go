@@ -8,6 +8,7 @@ import (
 	"github.com/D-Modem/bbs/internal/backup"
 	"github.com/D-Modem/bbs/internal/bbs"
 	"github.com/D-Modem/bbs/internal/server"
+	"github.com/D-Modem/bbs/internal/store"
 )
 
 // backupCmd makes a backup, lists them, or puts one back.
@@ -48,7 +49,7 @@ func backupCmd(cfg *server.Config, path string, args []string) {
 			to.Dirs[s.Name] = s.Path
 		}
 		fmt.Printf("%s: made %s (database %s)\n", words[1], m["made"], m["database"])
-		fmt.Printf("  configuration -> %s\n  database -> %s\n", or(to.Config, "(none: no -config)"), cfg.Database)
+		fmt.Printf("  configuration -> %s\n  database -> %s\n", or(to.Config, "(none: no -config)"), store.Describe(cfg.Database))
 		for _, s := range sources {
 			if m[s.Name] != "" {
 				fmt.Printf("  %s -> %s\n", s.Name, s.Path)
