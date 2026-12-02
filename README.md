@@ -2,6 +2,8 @@
 
 # bbs
 
+[![part of D-Modem suite](https://raw.githubusercontent.com/D-Modem/brand/main/badges/d-modem-suite.svg)](https://github.com/D-Modem)
+
 bbs is a bulletin board system in Go for telnet, SSH, TN3270, TN5250 and
 modem callers.
 
