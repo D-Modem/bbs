@@ -118,9 +118,12 @@ func (s *Server) terminalWS(w http.ResponseWriter, r *http.Request) {
 	nc := websocket.NetConn(r.Context(), c, websocket.MessageBinary)
 	host := hostOf(r)
 	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() && len(s.S.TrustedProxies) == 0 {
-		host = "" // a proxy in front, not trusted to say whose: as a modem server's, not throttled as one
+		// a proxy in front, not trusted to say whose: as a modem server's,
+		// not throttled by source (one caller would lock out all), but
+		// still limited by account name (account_lock_failures)
+		host = ""
 		s.proxyWarn.Do(func() {
-			s.B.Log.Printf("web terminal: callers come from a loopback proxy and trusted_proxies is not set; login throttling per source is off for the web terminal")
+			s.B.Log.Printf("web terminal: callers come from a loopback proxy and trusted_proxies is not set; logins are limited only for each account name (account_lock_failures), not for each caller's address; set trusted_proxies to the proxy's address")
 		})
 	}
 	if err := s.Terminal(nc, r.RemoteAddr, host, cols, rows); err != nil {

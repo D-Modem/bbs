@@ -86,7 +86,7 @@ type Server struct {
 	streams map[int64][]*bbs.Node // a token's open streams' nodes
 	perIP   map[string]int
 	// proxyWarn logs once that web-terminal logins are not throttled per
-	// caller behind a proxy that is not trusted
+	// caller (only per account name) behind a proxy that is not trusted
 	proxyWarn sync.Once
 }
 

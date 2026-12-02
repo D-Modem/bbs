@@ -313,7 +313,7 @@ func (e *Editor) connectionsMenu() page {
 			heading("Callers"),
 		}
 		out = append(out, e.fields(g, "max_nodes", "attempts", "fail_delay", "login_timeout", "idle_timeout",
-			"throttle_failures", "throttle_time", "page_command")...)
+			"throttle_failures", "throttle_time", "account_lock_failures", "account_lock_time", "page_command")...)
 		out = append(out, heading("Line speeds (telnet, SSH and web callers)"))
 		out = append(out, e.fields(g, "line_speeds", "line_speed", "line_speed_ask")...)
 		out = append(out, heading("Passwords by dmodem-login (its auth socket)"))

@@ -9,6 +9,19 @@ callers out, and the settings for telnet over TLS.
   password. After each failure, the BBS waits `fail_delay`. After
   `attempts` failures, the BBS disconnects the caller. `throttle_failures` refuses an
   address or caller ID that continues to fail (or continues to sign up).
+- Failed logins for each account: `account_lock_failures` (default 20)
+  failed logins as one account name within `account_lock_time` seconds
+  (default 300) stop logins as that name for a short time. The BBS
+  counts the failures from all addresses and services together, and
+  from callers that have no address (a modem server, or a local proxy
+  that is not in `trusted_proxies`). An IP address that logged in as the
+  account in the last 30 days is not stopped. Thus, the owner of the
+  account can log in. `bbs config` on the console of the server asks
+  for no password. The BBS keeps these counts in memory only.
+- Behind a local reverse proxy, set `trusted_proxies` to the address of
+  the proxy. If you do not, all web callers come from the address of the
+  proxy, and the BBS limits failed logins only for each account name.
+  `bbs check` and the log give a warning about this.
 - Text from users: the BBS cleans all text before it stores it, and
   again before it shows it. No escape sequences, control characters, C1
   controls, bidirectional overrides or invalid UTF-8 get to the terminal

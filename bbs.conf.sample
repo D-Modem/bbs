@@ -98,6 +98,15 @@ idle_timeout = 600
 ; not throttled: one would lock out all
 throttle_failures = 10
 throttle_time = 600
+; this many failed logins as one account name, from all sources together,
+; within account_lock_time seconds (at most 3600) stop logins as that
+; name until they age out (0: never).  This limit also applies to callers
+; that have no address of their own (a modem server's, a local proxy's).
+; An IP address that logged in as the account in the last 30 days is not
+; stopped, so the owner can log in.  The lock is not kept on the disk.
+; "bbs config" on the console asks for no password.
+account_lock_failures = 20
+account_lock_time = 300
 ; line speeds: callers by telnet, SSH or the web (not modem callers,
 ; whose line has a speed of its own) may have the BBS send to them at a
 ; modem's speed, 300 to 115200 bit/s, ANSI art drawn as it was.  Each
