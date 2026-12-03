@@ -35,6 +35,7 @@ nav:
   - Callers:
     - "SSH": SSH.md
     - "Modem callers": Modem-Callers.md
+    - "Call statistics": Call-Statistics.md
     - "TN3270": TN3270.md
     - "TN5250": TN5250.md
     - "Sixel graphics": Sixel-Graphics.md

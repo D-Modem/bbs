@@ -111,6 +111,7 @@ Errors are `{"error": "...", "code": "..."}`.
 | `GET /callers?limit=` | the last callers, newest first | read |
 | `GET`, `PATCH /me` | your account, access and settings. Change your location, a line about yourself (`about`), password or settings (`{"prefs": {"ansi": "off"}}`. `""` removes one) | read |
 | `GET /me/tokens`, `DELETE /me/tokens/{id}` | your tokens. Revokes one | any |
+| `GET /me/calls` | your call statistics: the totals by way in, and your last 5 calls (refer to [Call statistics](Call-Statistics)) | read |
 | `GET /me/keys` | your SSH keys | read |
 | `POST /me/keys`, `DELETE /me/keys/{id}` | adds an SSH key (`{"key": "ssh-ed25519 ..."}`, from the session of a login only). Deletes one | any |
 | `GET /users`, `/users/{name}` | users | read |

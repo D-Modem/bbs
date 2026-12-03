@@ -16,6 +16,7 @@
 **Callers**
 - [SSH](SSH)
 - [Modem callers](Modem-Callers)
+- [Call statistics](Call-Statistics)
 - [TN3270](TN3270)
 - [TN5250](TN5250)
 - [Sixel graphics](Sixel-Graphics)

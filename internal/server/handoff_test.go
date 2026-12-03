@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -11,6 +12,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/D-Modem/bbs/internal/store"
 )
 
 // ptyConn is a pty's master as a net.Conn, for a dialog: the caller's
@@ -80,7 +83,7 @@ func TestHandoff(t *testing.T) {
 	var ds []*dialog
 	var cs []*net.UnixConn
 	for i := 0; i < callers; i++ {
-		d, c := e.handOver("handoff.sock", fmt.Sprintf("MODEM_USER=caller%d\nMODEM_RATE=26400/31200\n", i), "")
+		d, c := e.handOver("handoff.sock", fmt.Sprintf("MODEM_USER=caller%d\nMODEM_RATE=26400/31200\nDMODEM_MODULATION=V34\n", i), "")
 		d.expect(fmt.Sprintf("Welcome, caller%d.", i))
 		d.expect("Command: ")
 		ds, cs = append(ds, d), append(cs, c)
@@ -95,12 +98,32 @@ func TestHandoff(t *testing.T) {
 	ds[0].expect("Command: ")
 
 	// logging off: the line given back, the connection closed
+	// (the bytes of the session told first, for the menu's statistics)
 	for i := 0; i < callers-1; i++ {
 		ds[i].send("GY")
 		ds[i].expect("Thanks for calling.")
 		cs[i].SetReadDeadline(time.Now().Add(5 * time.Second))
-		if _, err := cs[i].Read(make([]byte, 1)); err == nil || os.IsTimeout(err) {
+		told, err := io.ReadAll(cs[i])
+		if err != nil {
 			t.Errorf("caller %d: the connection still open after logging off: %v", i, err)
+		}
+		var in, out int64
+		if _, err := fmt.Sscanf(string(told), "BYTES_FROM_CALLER=%d\nBYTES_TO_CALLER=%d\n", &in, &out); err != nil ||
+			in < 2 || out < 100 {
+			t.Errorf("caller %d: the bytes told: %q", i, told)
+		}
+		// the call in the user's statistics, with the bytes told
+		u, err := e.b.Store.UserByName(fmt.Sprintf("caller%d", i))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var calls []*store.CallStat
+		for until := time.Now().Add(5 * time.Second); len(calls) == 0 && time.Now().Before(until); time.Sleep(20 * time.Millisecond) {
+			calls, _ = e.b.Store.RecentCalls(u.ID)
+		}
+		if len(calls) != 1 || calls[0].Via != "modem" || calls[0].Rate != "26400/31200" || calls[0].Modulation != "V.34" ||
+			!calls[0].Counted || calls[0].BytesIn != in || calls[0].BytesOut != out {
+			t.Errorf("caller %d's calls: %+v (told %d %d)", i, calls, in, out)
 		}
 	}
 	// the sender takes the last line away: the BBS lets go of the

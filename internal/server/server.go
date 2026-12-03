@@ -329,6 +329,27 @@ func (s *Server) untrack(c net.Conn) {
 // writeTimeout: how long a write may wait for a caller who reads nothing
 const writeTimeout = 2 * time.Minute
 
+// countConn counts the bytes that a connection reads and writes, for
+// the call statistics.
+type countConn struct {
+	net.Conn
+	n *bbs.ByteCount
+}
+
+// Read reads from the connection and counts the bytes from the caller.
+func (c countConn) Read(p []byte) (int, error) {
+	k, err := c.Conn.Read(p)
+	c.n.In.Add(int64(k))
+	return k, err
+}
+
+// Write writes to the connection and counts the bytes to the caller.
+func (c countConn) Write(p []byte) (int, error) {
+	k, err := c.Conn.Write(p)
+	c.n.Out.Add(int64(k))
+	return k, err
+}
+
 // timedConn gives every write a deadline, so that a caller who stops
 // reading does not hold a session (and its node) for ever.
 type timedConn struct{ net.Conn }
@@ -352,7 +373,8 @@ func (s *Server) handle(nc net.Conn, l *Listener) {
 			s.B.Log.Printf("[listen %s] panic: %v", l.Name, r)
 		}
 	}()
-	c := timedConn{nc}
+	bytes := &bbs.ByteCount{}
+	c := timedConn{countConn{nc, bytes}}
 	remote := "local"
 	if c.RemoteAddr() != nil && c.RemoteAddr().String() != "" && c.RemoteAddr().String() != "@" {
 		remote = c.RemoteAddr().String()
@@ -377,7 +399,7 @@ func (s *Server) handle(nc net.Conn, l *Listener) {
 	}
 	defer s.untrack(c)
 
-	caller := &bbs.Caller{Via: l.Via, Listener: l.Name, Remote: remote}
+	caller := &bbs.Caller{Via: l.Via, Listener: l.Name, Remote: remote, Bytes: bytes}
 	if h := host(c); h != "" {
 		caller.Source = "ip:" + h
 	}
@@ -398,8 +420,11 @@ func (s *Server) handle(nc net.Conn, l *Listener) {
 					s.B.Log.Printf("[listen %s] %s: %v", l.Name, remote, lerr)
 					return
 				}
+				// the menu that handed it over is told the bytes of
+				// the session when it gets the line back
+				lc.bytes = bytes
 				defer lc.Close()
-				c = timedConn{lc}
+				c = timedConn{countConn{lc, bytes}}
 				s.B.Log.Printf("[listen %s] %s: the line handed over", l.Name, remote)
 			}
 		} else {
@@ -410,6 +435,8 @@ func (s *Server) handle(nc net.Conn, l *Listener) {
 			return
 		}
 		applyHeader(caller, h, l.TrustUser)
+		// the header is not the caller's
+		bytes.In.Store(0)
 	}
 	if caller.Source == "" && caller.CallerID != "" {
 		caller.Source = "cid:" + caller.CallerID
@@ -737,7 +764,9 @@ func (s *Server) WebTerminal(c net.Conn, remote, host string, cols, rows int) er
 	// the page's xterm.js has the image addon: sixel, without asking
 	l := &Listener{Name: "web", Kind: "web", Via: "web terminal", ANSI: "yes", UTF8: "yes",
 		Sixel: "always", RIP: "no", PETSCII: "no", VT: "no"}
-	caller := &bbs.Caller{Via: l.Via, Listener: "http", Remote: remote, Terminal: "xterm.js"}
+	bytes := &bbs.ByteCount{}
+	c = countConn{c, bytes}
+	caller := &bbs.Caller{Via: l.Via, Listener: "http", Remote: remote, Terminal: "xterm.js", Bytes: bytes}
 	if host != "" {
 		caller.Source = "ip:" + host
 	}

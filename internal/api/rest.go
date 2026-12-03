@@ -33,6 +33,7 @@ func (s *Server) routes() map[string]route {
 		"PATCH /api/v1/me":              {scope: "read", h: s.patchMe},
 		"GET /api/v1/me/tokens":         {scope: "any", h: s.myTokens},
 		"DELETE /api/v1/me/tokens/{id}": {scope: "any", h: s.revokeMine},
+		"GET /api/v1/me/calls":          {scope: "read", h: s.myCalls},
 		"GET /api/v1/me/keys":           {scope: "read", h: s.myKeys},
 		"POST /api/v1/me/keys":          {scope: "any", h: s.addKey},
 		"DELETE /api/v1/me/keys/{id}":   {scope: "any", h: s.delKey},
@@ -513,6 +514,34 @@ func sshKeyJSON(k *store.SSHKey) map[string]any {
 		m["last_used"] = k.LastUsed
 	}
 	return m
+}
+
+// myCalls: the caller's call statistics: the totals by way in, and the
+// last calls, newest first.
+func (s *Server) myCalls(w http.ResponseWriter, r *http.Request) {
+	id := whoOf(r).user.ID
+	totals, err := s.B.Store.CallTotals(id)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "the system is in trouble")
+		return
+	}
+	calls, err := s.B.Store.RecentCalls(id)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "the system is in trouble")
+		return
+	}
+	out := map[string]any{"totals": []map[string]any{}, "calls": []map[string]any{}}
+	for _, t := range totals {
+		out["totals"] = append(out["totals"].([]map[string]any), map[string]any{"via": t.Via, "calls": t.Calls,
+			"seconds": t.Seconds, "bytes_from_caller": t.BytesIn, "bytes_to_caller": t.BytesOut,
+			"seconds_not_counted": t.Uncounted})
+	}
+	for _, c := range calls {
+		out["calls"] = append(out["calls"].([]map[string]any), map[string]any{"via": c.Via, "rate": c.Rate,
+			"modulation": c.Modulation, "bytes_from_caller": c.BytesIn, "bytes_to_caller": c.BytesOut,
+			"bytes_counted": c.Counted, "start": c.Start.UTC(), "end": c.End.UTC()})
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // myKeys: the user's SSH keys.

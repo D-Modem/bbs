@@ -100,6 +100,9 @@ type lineConn struct {
 	first []byte
 	flags int
 	once  sync.Once
+	// the bytes of the session, told on ctl before it closes (nil: not
+	// told)
+	bytes *bbs.ByteCount
 }
 
 // newLineConn makes a lineConn of the terminal f, handed over on ctl.
@@ -172,13 +175,20 @@ func closedErr(err error) error {
 }
 
 // Close gives the line back: the terminal's flags restored, our copy of
-// it closed, and the connection closed.
+// it closed, the bytes of the session told on the connection
+// (BYTES_FROM_CALLER=n and BYTES_TO_CALLER=n lines), and the connection
+// closed.
 func (c *lineConn) Close() error {
 	c.once.Do(func() {
 		if rc, err := c.tty.SyscallConn(); err == nil {
 			rc.Control(func(fd uintptr) { unix.FcntlInt(fd, unix.F_SETFL, c.flags) })
 		}
 		c.tty.Close()
+		if c.bytes != nil {
+			// for the menu's call statistics (app_dmodem ignores it)
+			c.ctl.SetWriteDeadline(time.Now().Add(time.Second))
+			fmt.Fprintf(c.ctl, "BYTES_FROM_CALLER=%d\nBYTES_TO_CALLER=%d\n", c.bytes.In.Load(), c.bytes.Out.Load())
+		}
 		c.ctl.Close()
 	})
 	return nil

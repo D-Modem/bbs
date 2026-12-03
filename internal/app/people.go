@@ -137,6 +137,70 @@ func (s *Session) userDetail(u *store.User) error {
 	return s.compose(u.Name, "", nil, 0)
 }
 
+// callStats shows a user's call statistics: the calls, time and bytes by
+// way in (telnet, ssh, modem...), and the last calls with their rate and
+// modulation.
+func (s *Session) callStats(id int64) error {
+	totals, err := s.B.Store.CallTotals(id)
+	if err != nil {
+		return err
+	}
+	calls, err := s.B.Store.RecentCalls(id)
+	if err != nil {
+		return err
+	}
+	if len(totals) == 0 {
+		return s.UI.Show("Your calls", []view.Line{view.L("No calls are recorded yet.")})
+	}
+	lines := []view.Line{view.T(view.Bright, "By way in (received from you / sent to you)")}
+	missed := false
+	for _, t := range totals {
+		mark := ""
+		if t.Uncounted > 0 {
+			mark, missed = " *", true
+		}
+		lines = append(lines, view.V(t.Via+":", fmt.Sprintf("%d calls, %s, %s / %s%s", t.Calls,
+			callTime(t.Seconds), byteSize(t.BytesIn), byteSize(t.BytesOut), mark)))
+	}
+	lines = append(lines, view.L(""), view.T(view.Bright, "Your last calls"))
+	for _, c := range calls {
+		how := c.Via
+		if c.Rate != "" {
+			how += " " + c.Rate + " bit/s"
+		}
+		if c.Modulation != "" {
+			how += " " + c.Modulation
+		}
+		bytes := byteSize(c.BytesIn) + " / " + byteSize(c.BytesOut)
+		if !c.Counted {
+			bytes, missed = "bytes not counted *", true
+		}
+		lines = append(lines, view.V(c.Start.Format("2006-01-02 15:04")+"-"+c.End.Format("15:04")+":", how+", "+bytes))
+	}
+	if missed {
+		lines = append(lines, view.L(""), view.L("* the bytes of these calls are not counted"))
+	}
+	return s.UI.Show("Your calls", lines)
+}
+
+// callTime is seconds as h:mm:ss.
+func callTime(secs int64) string {
+	return fmt.Sprintf("%d:%02d:%02d", secs/3600, secs/60%60, secs%60)
+}
+
+// byteSize is n bytes for persons to read: 512 B, 1.5 KB, 12.0 MB.
+func byteSize(n int64) string {
+	switch {
+	case n < 1024:
+		return fmt.Sprintf("%d B", n)
+	case n < 1024*1024:
+		return fmt.Sprintf("%.1f KB", float64(n)/1024)
+	case n < 1024*1024*1024:
+		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+	}
+	return fmt.Sprintf("%.1f GB", float64(n)/(1024*1024*1024))
+}
+
 // lastCallers: who called lately
 func (s *Session) lastCallers() error {
 	s.N.Doing("Last callers")
@@ -289,7 +353,8 @@ func (s *Session) profile() error {
 			p.Actions = append(p.Actions, view.Action{ID: "password", Label: "Password", Key: 'P', PF: 6})
 		}
 		p.Actions = append(p.Actions, view.Action{ID: "keys", Label: "SSH keys", Key: 'K', PF: 9},
-			view.Action{ID: "code", Label: "Sign-in code (for the web)", Key: 'C', PF: 10, Short: "Code"})
+			view.Action{ID: "code", Label: "Sign-in code (for the web)", Key: 'C', PF: 10, Short: "Code"},
+			view.Action{ID: "calls", Label: "Your calls (time and bytes)", Key: 'U', PF: 13, Short: "Calls"})
 		act, err := s.UI.Panel(p)
 		if err != nil {
 			return err
@@ -397,6 +462,10 @@ func (s *Session) profile() error {
 				continue
 			}
 			if err := s.password(); err != nil {
+				return err
+			}
+		case "calls":
+			if err := s.callStats(u.ID); err != nil {
 				return err
 			}
 		case "code":
