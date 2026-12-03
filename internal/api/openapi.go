@@ -22,7 +22,7 @@ var ops = []op{
 	{"PATCH", "/api/v1/me", "Change your location, password or settings", "read", "PatchMe", "Me", 200},
 	{"GET", "/api/v1/me/tokens", "Your tokens (keys and sessions)", "any", "", "Tokens", 200},
 	{"DELETE", "/api/v1/me/tokens/{id}", "Revoke a token of yours", "any", "", "", 204},
-	{"GET", "/api/v1/me/calls", "Your call statistics: the totals by way in (telnet, ssh, modem...) and your last 5 calls", "read", "", "CallStats", 200},
+	{"GET", "/api/v1/me/calls", "Your call statistics: the totals by way in (telnet, ssh, modem...) and your calls, newest first (?limit=, 5 by default, up to 1000; ?offset=)", "read", "", "CallStats", 200},
 	{"GET", "/api/v1/me/keys", "Your SSH keys", "read", "", "SSHKeys", 200},
 	{"POST", "/api/v1/me/keys", "Add an SSH key (from a login's session only)", "any", "NewSSHKey", "SSHKey", 201},
 	{"DELETE", "/api/v1/me/keys/{id}", "Delete an SSH key of yours", "any", "", "", 204},

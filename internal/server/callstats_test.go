@@ -21,7 +21,7 @@ func TestCallStatsScreen(t *testing.T) {
 	u, _ := e.b.Store.UserByName("alice")
 	var calls []*store.CallStat
 	for until := time.Now().Add(5 * time.Second); len(calls) == 0 && time.Now().Before(until); time.Sleep(20 * time.Millisecond) {
-		calls, _ = e.b.Store.RecentCalls(u.ID)
+		calls, _ = e.b.Store.RecentCalls(u.ID, 5, 0)
 	}
 	if len(calls) != 1 || calls[0].Via != "modem" || calls[0].Rate != "31200/26400" || calls[0].Modulation != "V.34" ||
 		!calls[0].Counted || calls[0].BytesIn != int64(len("alice\ralicepass1\rGY")) || calls[0].BytesOut < 100 {

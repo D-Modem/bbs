@@ -145,7 +145,7 @@ func (s *Session) callStats(id int64) error {
 	if err != nil {
 		return err
 	}
-	calls, err := s.B.Store.RecentCalls(id)
+	calls, err := s.B.Store.RecentCalls(id, store.RecentCallsShown, 0)
 	if err != nil {
 		return err
 	}

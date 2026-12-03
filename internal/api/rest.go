@@ -517,7 +517,8 @@ func sshKeyJSON(k *store.SSHKey) map[string]any {
 }
 
 // myCalls: the caller's call statistics: the totals by way in, and the
-// last calls, newest first.
+// calls, newest first (the last 5, or ?limit= of them after ?offset=;
+// every call is kept).
 func (s *Server) myCalls(w http.ResponseWriter, r *http.Request) {
 	id := whoOf(r).user.ID
 	totals, err := s.B.Store.CallTotals(id)
@@ -525,7 +526,16 @@ func (s *Server) myCalls(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, "the system is in trouble")
 		return
 	}
-	calls, err := s.B.Store.RecentCalls(id)
+	// the calls: ?limit= (5 by default, up to 1000) after ?offset=
+	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil || limit <= 0 || limit > 1000 {
+		limit = store.RecentCallsShown
+	}
+	offset, err := strconv.Atoi(r.URL.Query().Get("offset"))
+	if err != nil || offset < 0 {
+		offset = 0
+	}
+	calls, err := s.B.Store.RecentCalls(id, limit, offset)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "the system is in trouble")
 		return

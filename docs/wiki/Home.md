@@ -117,7 +117,7 @@ settings. The build makes it from `bbs.conf.sample`.
 - [SQLite, PostgreSQL, MySQL or MariaDB](Databases), with `bbs db copy`
   between them.
 - [Call statistics](Call-Statistics) for each user: the time and bytes of
-  each way in, and the last 5 calls with the rate and the modulation.
+  each way in, and all the calls with the rate and the modulation.
 - [Backups](Backups) while callers are on, [security](Security)
   settings to keep callers out, and [certificates](Certificates) from
   Let's Encrypt and other ACME CAs, which the BBS gets and renews.
@@ -139,7 +139,7 @@ settings. The build makes it from `bbs.conf.sample`.
 | [Access levels](Access-Levels) | levels, flags, requirements, daily limits, validation |
 | [SSH](SSH) | the SSH listener, keys, host keys |
 | [Modem callers](Modem-Callers) | app_dmodem and dmodem-login, and the locations of callers |
-| [Call statistics](Call-Statistics) | the connected time and bytes of each user by way in, and the last 5 calls |
+| [Call statistics](Call-Statistics) | the connected time and bytes of each user by way in, and all the calls |
 | [CompuServe](CompuServe) | a recreation of the CompuServe Information Service: forums, libraries, Mail, CB, CIM |
 | [TN3270](TN3270) | 3270 terminals, PF keys, 3270 graphics |
 | [TN5250](TN5250) | 5250 terminals, screen sizes, F keys |

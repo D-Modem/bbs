@@ -1,10 +1,6 @@
 package store
 
-import (
-	"database/sql"
-	"errors"
-	"time"
-)
+import "time"
 
 // Call is a login, for the last callers and the statistics.
 type Call struct {
@@ -82,11 +78,11 @@ type CallTotal struct {
 	Uncounted int64
 }
 
-// keepCallLog is how many calls of each user the call log keeps.
-const keepCallLog = 5
+// RecentCallsShown is how many calls a user's profile shows.
+const RecentCallsShown = 5
 
 // AddCallStat adds a call to the totals of user by its Via and to the
-// user's call log, which keeps the last keepCallLog calls.
+// user's call log, which keeps every call.
 func (s *Store) AddCallStat(user int64, c *CallStat) error {
 	secs := int64(c.End.Sub(c.Start) / time.Second)
 	if secs < 0 {
@@ -104,22 +100,9 @@ func (s *Store) AddCallStat(user int64, c *CallStat) error {
 		user, c.Via, secs, c.BytesIn, c.BytesOut, uncounted); err != nil {
 		return err
 	}
-	if _, err := s.db.Exec(`INSERT INTO call_log (user_id, via, rate, modulation, bytes_in, bytes_out, counted, started, ended)
+	_, err := s.db.Exec(`INSERT INTO call_log (user_id, via, rate, modulation, bytes_in, bytes_out, counted, started, ended)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, user, c.Via, c.Rate, c.Modulation, c.BytesIn, c.BytesOut, c.Counted,
-		c.Start.Unix(), c.End.Unix()); err != nil {
-		return err
-	}
-	// the calls before the last keepCallLog go
-	var oldest int64
-	err := s.db.QueryRow(`SELECT id FROM call_log WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?`,
-		user, keepCallLog).Scan(&oldest)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	_, err = s.db.Exec(`DELETE FROM call_log WHERE user_id = ? AND id <= ?`, user, oldest)
+		c.Start.Unix(), c.End.Unix())
 	return err
 }
 
@@ -142,11 +125,11 @@ func (s *Store) CallTotals(user int64) ([]*CallTotal, error) {
 	return out, rows.Err()
 }
 
-// RecentCalls are the last calls of user (up to keepCallLog), newest
-// first.
-func (s *Store) RecentCalls(user int64) ([]*CallStat, error) {
+// RecentCalls are the calls of user, newest first: limit of them,
+// after skipping offset.
+func (s *Store) RecentCalls(user int64, limit, offset int) ([]*CallStat, error) {
 	rows, err := s.db.Query(`SELECT via, rate, modulation, bytes_in, bytes_out, counted, started, ended FROM call_log
-		WHERE user_id = ? ORDER BY id DESC LIMIT ?`, user, keepCallLog)
+		WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?`, user, limit, offset)
 	if err != nil {
 		return nil, err
 	}

@@ -46,7 +46,7 @@ bbs has these functions:
 - Certificates: the ACME client of bbs gets and renews certificates from Let's Encrypt, ZeroSSL and other providers, for all TLS servers.
 - News, weather and quotes: news feeds as read-only areas, the local weather of each caller (NWS, Open-Meteo, USGS earthquakes), and stock quotes from IEX.
 - Databases: SQLite, PostgreSQL, MySQL or MariaDB.
-- Call statistics: for each user, the connected time and the bytes of each way in (telnet, SSH, TN3270, modem...), and the last 5 calls with the connect rate and the modulation.
+- Call statistics: for each user, the connected time and the bytes of each way in (telnet, SSH, TN3270, modem...), and all the calls with the connect rate and the modulation.
 
 The full list is on the [wiki's home page](https://github.com/D-Modem/bbs/wiki/Home).
 

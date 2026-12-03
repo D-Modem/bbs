@@ -8,8 +8,8 @@ other front ends), the statistics show:
 - The total connected time.
 - The total bytes from the caller and to the caller.
 
-The statistics also keep the last 5 calls of each user. For each call,
-they show:
+The statistics also keep all the calls of each user. The BBS does not
+delete them. For each call, they show:
 
 - The way in.
 - The connect rate (`tx/rx` bit/s) and the modulation (for example,
@@ -50,10 +50,11 @@ ignores the lines.
 
 ## See the statistics
 
-- A caller sees their statistics in **Your profile**, with **U** (Your
-  calls), or with PF13 on a 3270 or 5250 terminal.
+- A caller sees their totals and their last 5 calls in **Your profile**,
+  with **U** (Your calls), or with PF13 on a 3270 or 5250 terminal.
 - The HTTP API gives them: `GET /api/v1/me/calls` (refer to
-  [HTTP API](HTTP-API)).
+  [HTTP API](HTTP-API)). It gives the last 5 calls. To get more, use
+  `?limit=` (up to 1000) and `?offset=`.
 
 ## Where the statistics are kept
 
@@ -62,7 +63,7 @@ The statistics are in two tables of the database:
 | Table | What it keeps |
 |-------|---------------|
 | `call_totals` | The totals of each user by way in. |
-| `call_log` | The last 5 calls of each user. |
+| `call_log` | All the calls of each user. |
 
 When you delete a user, the statistics of the user are deleted too.
 `bbs db copy` copies the two tables.
