@@ -71,6 +71,7 @@ func applyHeader(c *bbs.Caller, h map[string]string, trust bool) {
 	c.Dialed = pick(h, "DMODEM_DIALED", "MODEM_DIALED")
 	c.Channel = pick(h, "DMODEM_CHANNEL", "MODEM_CHANNEL")
 	c.Peer = pick(h, "DMODEM_PEER", "MODEM_PEER")
+	c.Modulation = pick(h, "DMODEM_MODULATION", "MODEM_MODULATION")
 	if c.Rate != "" || c.Channel != "" {
 		c.Via = "modem"
 	}

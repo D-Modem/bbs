@@ -99,6 +99,10 @@ only the user of dmodem-login can get to the socket (the group of Asterisk
 with mode 0660, or mode 0600 and the same user). `bbs check` gives a
 warning about a socket or port with `trust_user` that other users can get to.
 
+With `handoff = yes` on both sides, dmodem-login gives the line itself to
+the BBS. When the BBS gives the line back, it tells dmodem-login the bytes
+of the session (refer to [Call statistics](Call-Statistics)).
+
 **telnet** also operates (`mode = telnet`, `port = 2300`). The telnet
 client of dmodem-login says that it is an `ANSI` terminal, and the caller
 logs in again.

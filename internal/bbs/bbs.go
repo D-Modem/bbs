@@ -125,6 +125,11 @@ type Caller struct {
 	Dialed   string // modem: the number dialed
 	Channel  string // modem: the Asterisk channel
 	Peer     string // modem: the address the call came from by VoIP (the SIP peer's), if told
+	// modem: the modulation (V.34, V.90...), if told
+	Modulation string
+	// the bytes of the connection, for the call statistics (nil: not
+	// counted)
+	Bytes *ByteCount
 
 	// an upstream menu has logged the caller in already (a trusted
 	// header's MODEM_USER, a trusted rlogin's server user)
@@ -136,6 +141,12 @@ type Caller struct {
 	// client user as the password (the BBS convention)
 	LoginUser     string
 	LoginPassword string
+}
+
+// ByteCount counts the bytes of a connection: from the caller (In) and
+// to the caller (Out).
+type ByteCount struct {
+	In, Out atomic.Int64
 }
 
 // Baud is the connect rate towards the caller, from Rate ("tx/rx").
@@ -299,7 +310,8 @@ func (b *BBS) Enter(c *Caller, kick func()) (*Node, error) {
 	return node, nil
 }
 
-// Leave gives the node back.
+// Leave gives the node back, and adds the call to its user's call
+// statistics.
 func (n *Node) Leave() {
 	n.stopClock()
 	n.leaveChat()
@@ -307,10 +319,48 @@ func (n *Node) Leave() {
 	delete(n.b.nodes, n.Num)
 	u := n.user
 	gone := u != nil && n.b.onlineLocked(u.ID) == 0
+	c := n.Caller.Stat(n.Since, time.Now())
 	n.b.mu.Unlock()
 	if gone {
 		n.b.tellPresence(u.Name, false)
 	}
+	if u != nil {
+		if err := n.b.Store.AddCallStat(u.ID, c); err != nil {
+			n.b.Log.Printf("node %d: the call statistics: %v", n.Num, err)
+		}
+	}
+}
+
+// Stat is the call of c from start to end, for the call statistics.
+func (c *Caller) Stat(start, end time.Time) *store.CallStat {
+	s := &store.CallStat{Via: c.Via, Rate: c.Rate, Modulation: ModulationName(c.Modulation),
+		Start: start, End: end}
+	if c.Via == "" {
+		s.Via = "unknown"
+	}
+	if c.Bytes != nil {
+		s.BytesIn, s.BytesOut, s.Counted = c.Bytes.In.Load(), c.Bytes.Out.Load(), true
+	}
+	return s
+}
+
+// ModulationName is a modulation as persons read it: app_dmodem's names
+// (V34, V90, V32bis, K56Flex, Bell103) become V.34, V.90, V.32bis,
+// K56flex, Bell 103; other names stay as they are.
+func ModulationName(m string) string {
+	switch m {
+	case "K56Flex":
+		return "K56flex"
+	case "VFC":
+		return "V.FC"
+	}
+	if rest, ok := strings.CutPrefix(m, "Bell"); ok && rest != "" && rest[0] >= '0' && rest[0] <= '9' {
+		return "Bell " + rest
+	}
+	if len(m) > 1 && m[0] == 'V' && m[1] >= '0' && m[1] <= '9' {
+		return "V." + m[1:]
+	}
+	return m
 }
 
 // User is the node's user, nil before the login.

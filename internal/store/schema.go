@@ -172,6 +172,28 @@ CREATE TABLE IF NOT EXISTS calls (
 	node     {int} NOT NULL DEFAULT 0,
 	at       {int} NOT NULL
 )`, `
+CREATE TABLE IF NOT EXISTS call_totals (
+	user_id   {int} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	via       {key} NOT NULL,
+	calls     {int} NOT NULL DEFAULT 0,
+	seconds   {int} NOT NULL DEFAULT 0,
+	bytes_in  {int} NOT NULL DEFAULT 0,
+	bytes_out {int} NOT NULL DEFAULT 0,
+	uncounted {int} NOT NULL DEFAULT 0,
+	PRIMARY KEY (user_id, via)
+)`, `
+CREATE TABLE IF NOT EXISTS call_log (
+	id         {id},
+	user_id    {int} NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	via        {str} NOT NULL DEFAULT '',
+	rate       {str} NOT NULL DEFAULT '',
+	modulation {str} NOT NULL DEFAULT '',
+	bytes_in   {int} NOT NULL DEFAULT 0,
+	bytes_out  {int} NOT NULL DEFAULT 0,
+	counted    {bool} NOT NULL DEFAULT TRUE,
+	started    {int} NOT NULL,
+	ended      {int} NOT NULL
+)`, `
 CREATE TABLE IF NOT EXISTS mail (
 	id        {id},
 	from_id   {int} NOT NULL,
@@ -487,6 +509,7 @@ var indexes = []struct {
 	{"messages_created", "messages", "created", false},
 	{"files_created", "files", "created", false},
 	{"calls_at", "calls", "at", false},
+	{"call_log_user", "call_log", "user_id, id", false},
 	{"areas_echotag", "areas", "echotag", true},
 	{"messages_ftn_msgid", "messages", "ftn_msgid", false},
 	{"api_tokens_user", "api_tokens", "user_id", false},
