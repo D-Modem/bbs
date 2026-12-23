@@ -13,13 +13,15 @@ version. apk keeps `/etc/bbs/bbs.conf` when the sysop changed it.
 
 ## Install
 
-D-PBX has this repository already. On a different Alpine system, add the
-key and the repository of your Alpine branch (for example `v3.23` or
+The packages are in the shared apk repository of the D-Modem suite
+([d-modem.github.io/packages](https://d-modem.github.io/packages/)), with
+D-PBX. D-PBX has this repository already. On a different Alpine system,
+add the key and the repository of your Alpine branch (for example `v3.23` or
 `edge`):
 
 ```
-wget -O /etc/apk/keys/d-modem-alpine.pub https://d-modem.github.io/bbs/keys/d-modem-alpine.pub
-echo https://d-modem.github.io/bbs/v3.23/bbs >> /etc/apk/repositories
+wget -O /etc/apk/keys/d-modem-alpine.pub https://d-modem.github.io/apk/keys/d-modem-alpine.pub
+echo https://d-modem.github.io/apk/v3.23/d-modem >> /etc/apk/repositories
 apk add dmodem-bbs dmodem-bbs-openrc
 su -s /bin/sh bbs -c 'bbs -config /etc/bbs/bbs.conf init'
 rc-update add dmodem-bbs default
@@ -50,6 +52,10 @@ The workflow does these steps:
    branch. Then the site deploys again with them, at
    `https://d-modem.github.io/bbs/<branch>/bbs/<arch>/`. Each arch keeps
    3 versions of each package.
+
+The shared repository collects the new packages every 30 minutes. The
+repository of this project, `https://d-modem.github.io/bbs/<branch>/bbs/`,
+also stays available.
 
 A pull request that changes the program or the packaging builds and
 tests the packages with a throwaway key. It publishes nothing.
