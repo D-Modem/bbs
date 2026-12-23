@@ -1,0 +1,29 @@
+# Maintainer: D-Modem Authors <321592+Neo-Desktop@users.noreply.github.com>
+#
+# The D-Modem BBS, for D-PBX and other Alpine systems. The shared
+# workflow apk.yml of D-Modem/.github (.github/workflows/packages.yml)
+# builds the static Go program, puts it and bbs.conf.sample next to this
+# file, and sets PKGVER.
+pkgname=dmodem-bbs
+pkgver=${PKGVER:-0}
+pkgrel=0
+pkgdesc="BBS for telnet, TN3270 and modem callers"
+url="https://github.com/D-Modem/bbs"
+arch="x86_64 x86 aarch64 armv7"
+license="AGPL-3.0-only"
+subpackages="$pkgname-openrc"
+install="$pkgname.pre-install $pkgname.post-install"
+source="bbs dmodem-bbs.initd dmodem-bbs.confd bbs.conf.sample"
+builddir="$srcdir"
+# The Go tests run in ci.yml.
+options="!check !strip"
+
+package() {
+	install -Dm755 "$srcdir"/bbs "$pkgdir"/usr/bin/bbs
+	install -Dm755 "$srcdir"/dmodem-bbs.initd "$pkgdir"/etc/init.d/dmodem-bbs
+	install -Dm644 "$srcdir"/dmodem-bbs.confd "$pkgdir"/etc/conf.d/dmodem-bbs
+	# The settings: apk keeps the file of the sysop when it updates the
+	# package. The bbs group reads it (post-install).
+	install -Dm640 "$srcdir"/bbs.conf.sample "$pkgdir"/etc/bbs/bbs.conf
+	install -dm700 "$pkgdir"/var/lib/bbs
+}

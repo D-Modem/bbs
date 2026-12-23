@@ -65,6 +65,7 @@ bbs -config /etc/bbs/bbs.conf serve
 
 [bbs.conf.sample](bbs.conf.sample) has all the options.
 `make install` also installs [bbs.service](bbs.service.in), which runs bbs under systemd.
+On Alpine and D-PBX, install the package `dmodem-bbs` ([Alpine packages](docs/wiki/Alpine-Packages.md)).
 
 ## Documentation
 

@@ -3,6 +3,7 @@
 **Start here**
 - [Building](Building)
 - [Running](Running)
+- [Alpine packages](Alpine-Packages)
 - [Administration](Administration)
 - [Sysop tools](Sysop-Tools)
 - [Configuration](Configuration)

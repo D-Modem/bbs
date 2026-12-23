@@ -1,6 +1,7 @@
 This page tells you how to start the BBS for the first time, how to run
 it under systemd, and how to run it as its own user. For daily work after
-the BBS starts, refer to [Administration](Administration).
+the BBS starts, refer to [Administration](Administration). On Alpine and D-PBX, install
+the package `dmodem-bbs` ([Alpine packages](Alpine-Packages)).
 
 ## First start
 
