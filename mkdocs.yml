@@ -23,6 +23,7 @@ nav:
   - Getting going:
     - "Building": Building.md
     - "Running": Running.md
+    - "Alpine packages": Alpine-Packages.md
     - "Administration": Administration.md
     - "Sysop tools": Sysop-Tools.md
     - "Configuration": Configuration.md
