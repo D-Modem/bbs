@@ -2,9 +2,7 @@
 # theme and workflow (brand's docs/sites.md).  A pull request builds it,
 # main deploys it.  The configuration reference is made from
 # bbs.conf.sample, and the build fails if the committed page is not the one
-# it makes (go generate ./internal/confedit). The site also serves the apk
-# repository of the gh-pages branch, which packages.yml publishes.
-# packages.yml calls this workflow after it publishes.
+# it makes (go generate ./internal/confedit).
 name: Pages
 on:
   push:
@@ -13,7 +11,6 @@ on:
   pull_request:
     paths: ['docs/wiki/**', 'mkdocs.yml', 'bbs.conf.sample', 'internal/confedit/**', '.github/workflows/pages.yml']
   workflow_dispatch:
-  workflow_call:
 permissions:
   contents: read
   pages: write
@@ -30,5 +27,3 @@ jobs:
         go run ./internal/confedit/refdoc
         git diff --exit-code docs/wiki/Configuration-Reference.md || { echo "::error::docs/wiki/Configuration-Reference.md is out of date: go generate ./internal/confedit"; exit 1; }
         cp docs/wiki/Home.md docs/wiki/index.md
-        # The apk repository (packages.yml), if it is published.
-        if git fetch --quiet --depth=1 origin gh-pages; then git archive FETCH_HEAD | tar -x -C docs/wiki; fi
