@@ -10,7 +10,7 @@ Tags: **[V]** verbatim from a capture or period document (blank-line runs and AN
 
 | ID | Source |
 |---|---|
-| S1 | 1989 logon→logoff via Telepac. <https://discmaster.textfiles.com/view/12465/floppyshareware.zip/floppyshareware/GLEN/TMC.ZIP/89-08-09.L0G> |
+| S1 | 1989 logon→logoff through Telepac. <https://discmaster.textfiles.com/view/12465/floppyshareware.zip/floppyshareware/GLEN/TMC.ZIP/89-08-09.L0G> |
 | S2 | 1987 CIS Navigator (Mac) session log. <https://discmaster.textfiles.com/view/11599/www.compmuseum.org.tar/www.compmuseum.org/upload/mac/diskimages/Utils%2012.image.hqx/Utils%2012.image/Navig/CIS> |
 | S3–S5 | 1988 menu-mode forum, BROWSE and EasyPlex captures. <https://discmaster.textfiles.com/view/18187/Wonky_Flux_Batch_2019-02.zip/Wonky%20Flux%20Batch%202019-02/091%20-%20Compuserve%20EBU%202.dsk/JFORUM15TH.txt> (and `BROwse.DL11.txt`, `EASYPLEX.JAN.txt` in the same folder) |
 | S6–S8 | 1993–94 Mac captures (logon, Mail, forum JOIN, RATES, BILLING, command summary). Discmaster item 19202 (`King.img`, `Alexander.img`). |
