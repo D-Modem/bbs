@@ -56,3 +56,5 @@ jobs:
       # (make test runs go vet and the tests with the race detector)
       vet: ""
       test: make test
+      # build for macOS too, so that Linux-only calls do not come back
+      cross-goos: darwin
