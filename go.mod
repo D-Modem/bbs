@@ -97,3 +97,7 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.13.2 // indirect
 )
+
+// The author's own Git host (blitiri.com.ar/repos/spf) is gone.
+// The author's GitHub mirror has the same code at the same tag.
+replace blitiri.com.ar/go/spf => github.com/albertito/spf v1.6.0
