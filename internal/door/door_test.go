@@ -191,7 +191,7 @@ func TestPTY(t *testing.T) {
 	c, done := caller(t, d, false, 0)
 	out, _ := io.ReadAll(c)
 	<-done
-	if !strings.Contains(string(out), "/dev/pts/") || !strings.Contains(string(out), "24 80") {
+	if !strings.Contains(string(out), "/dev/") || !strings.Contains(string(out), "24 80") {
 		t.Errorf("%q", out)
 	}
 	if strings.Contains(string(out), "x\r\n") {

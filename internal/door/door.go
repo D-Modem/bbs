@@ -18,6 +18,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/text/encoding/charmap"
+
+	"github.com/D-Modem/bbs/internal/pty"
 )
 
 // Charsets of a door's output.
@@ -208,7 +210,7 @@ func (d *Door) Run(line Line, in *Info, utf8Term bool, idle time.Duration, logf 
 	var toDoor io.WriteCloser
 	var fromDoor io.ReadCloser
 	if d.PTY {
-		master, slave, err := openPTY(in.Rows, in.Cols)
+		master, slave, err := pty.Open(in.Rows, in.Cols)
 		if err != nil {
 			return res, err
 		}

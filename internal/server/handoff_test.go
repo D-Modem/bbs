@@ -6,13 +6,12 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"strconv"
-	"syscall"
 	"testing"
 	"time"
 
 	"golang.org/x/sys/unix"
 
+	"github.com/D-Modem/bbs/internal/pty"
 	"github.com/D-Modem/bbs/internal/store"
 )
 
@@ -26,32 +25,15 @@ func (ptyConn) LocalAddr() net.Addr { return nil }
 // RemoteAddr is none.
 func (ptyConn) RemoteAddr() net.Addr { return nil }
 
-// openPty is a new pty, raw: its master (non-blocking, for deadlines) and
-// its terminal; the test is skipped where there is none.
+// openPty is a new pty, raw: its master and its terminal; the test is
+// skipped where there is none.
 func openPty(t *testing.T) (*os.File, *os.File) {
 	t.Helper()
-	fd, err := unix.Open("/dev/ptmx", unix.O_RDWR|unix.O_NOCTTY|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
+	m, s, err := pty.Open(0, 0)
 	if err != nil {
 		t.Skip("no pty:", err)
 	}
-	if err := unix.IoctlSetPointerInt(fd, unix.TIOCSPTLCK, 0); err != nil {
-		t.Skip("no pty:", err)
-	}
-	n, err := unix.IoctlGetInt(fd, unix.TIOCGPTN)
-	if err != nil {
-		t.Skip("no pty:", err)
-	}
-	s, err := os.OpenFile("/dev/pts/"+strconv.Itoa(n), os.O_RDWR|syscall.O_NOCTTY, 0)
-	if err != nil {
-		t.Skip("no pty:", err)
-	}
-	if tio, err := unix.IoctlGetTermios(int(s.Fd()), unix.TCGETS); err == nil {
-		tio.Iflag &^= unix.IGNBRK | unix.BRKINT | unix.PARMRK | unix.ISTRIP | unix.INLCR | unix.IGNCR | unix.ICRNL | unix.IXON
-		tio.Oflag &^= unix.OPOST
-		tio.Lflag &^= unix.ECHO | unix.ECHONL | unix.ICANON | unix.ISIG | unix.IEXTEN
-		unix.IoctlSetTermios(int(s.Fd()), unix.TCSETS, tio)
-	}
-	return os.NewFile(uintptr(fd), "ptmx"), s
+	return m, s
 }
 
 // handOver is a caller whose line (a pty's terminal) is handed to the

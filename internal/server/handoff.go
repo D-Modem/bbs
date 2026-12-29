@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+	"golang.org/x/term"
 
 	"github.com/D-Modem/bbs/internal/bbs"
 )
@@ -108,7 +109,7 @@ type lineConn struct {
 // newLineConn makes a lineConn of the terminal f, handed over on ctl.
 func newLineConn(f *os.File, ctl net.Conn) (*lineConn, error) {
 	fd := int(f.Fd())
-	if _, err := unix.IoctlGetTermios(fd, unix.TCGETS); err != nil {
+	if !term.IsTerminal(fd) {
 		f.Close()
 		return nil, errors.New("the line handed over is not a terminal")
 	}
